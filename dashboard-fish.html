@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+    <script>
+(function() {
+    // Đường dẫn muốn chuyển hướng khi phát hiện hành vi xem source
+    const BLOCK_REDIRECT = '/404.html';
+    
+    function redirectToBlock() {
+        if (window.location.pathname !== BLOCK_REDIRECT && window.location.pathname !== '/404') {
+            window.location.href = BLOCK_REDIRECT;
+        }
+    }
+
+    // 1. Chặn chuột phải (context menu)
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        redirectToBlock();
+    });
+
+    // 2. Chặn các phím tắt xem source / mở devtools
+    document.addEventListener('keydown', function(e) {
+        // F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+        // Ctrl+U, Ctrl+S, Ctrl+C, Ctrl+I, Ctrl+Shift+I
+        if (e.ctrlKey) {
+            const key = e.key.toLowerCase();
+            if (key === 'u' || key === 's' || key === 'c' || key === 'i') {
+                e.preventDefault();
+                redirectToBlock();
+            }
+        }
+        // Ctrl+Shift+I (cũng là tổ hợp mở devtools)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+    });
+
+    // 3. Phát hiện DevTools đang mở (qua kỹ thuật `debugger` + đo thời gian)
+    // Phương pháp này sẽ redirect nếu DevTools được mở sau khi trang đã tải
+    (function detectDevTools() {
+        let count = 0;
+        setInterval(function() {
+            const before = Date.now();
+            debugger;
+            const after = Date.now();
+            if (after - before > 100) {   // Nếu debugger bị pause -> DevTools đang mở
+                redirectToBlock();
+            }
+            // Dừng sau 10 lần để tránh ảnh hưởng hiệu suất quá nhiều
+            if (++count > 20) clearInterval(this);
+        }, 1500);
+    })();
+
+    // 4. Kỹ thuật ẩn nội dung nếu DevTools mở ngay từ đầu (dùng Object.defineProperty)
+    try {
+        const x = new Image();
+        Object.defineProperty(x, 'id', {
+            get: function() {
+                redirectToBlock();
+                return '';
+            }
+        });
+        setInterval(function() {
+            console.log(x);
+            console.clear();
+        }, 1000);
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title>IronxSlot - Chọn Sảnh Bắn Cá</title>
+    <link rel="icon" type="image/png" href="/assets/images/icon-nohu.png">
+    
+    <!-- CSS Chung -->
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/user.css"> 
+    <link rel="stylesheet" href="/css/analysis.css">
+    <link rel="stylesheet" href="/css/analysis-slot.css">
+    <link rel="stylesheet" href="/css/analysis-soccer.css">
+    <link rel="stylesheet" href="/css/analysis-pilot.css">
+    <link rel="manifest" href="/manifest.json">
+</head>
+<body class="dashboard-page">
+    <!-- Dòng chạy chữ trúng thưởng -->
+    <div class="fake-winner-marquee">
+        <div class="marquee-content">
+            <span>🔔 Chúc mừng <b>minh***99</b> vừa HACK thành công <b>Nổ Hũ</b> sảnh <b>LK68</b> (x500)</span>
+            <span>🔔 Chúc mừng <b>tuan***22</b> vừa HACK thành công <b>Bắn Cá</b> sảnh <b>LK68</b> (Lãi 20m)</span>
+            <span>🔔 Chúc mừng <b>hung***11</b> vừa lên hạng <b>VIP</b> - Nhận Tool miễn phí</span>
+            <span>🔔 Chúc mừng <b>linh***05</b> vừa HACK thành công <b>Phi Công</b> (x15.5)</span>
+            <span>🔔 Chúc mừng <b>khoa***88</b> vừa rút thành công <b>50.000.000đ</b> về Vietcombank</span>
+            <span>🔔 Chúc mừng <b>vyvy***90</b> vừa nổ hũ <b>Kho Báu Aztec</b> sảnh <b>PG</b> (x2000)</span>
+            <span>🔔 Chúc mừng <b>thanh***12</b> vừa tiêu diệt <b>Boss Rồng</b> nhận <b>35m</b></span>
+            <span>🔔 Hệ thống vừa cập nhật thuật toán <b>Sảnh JILI</b> - Tỷ lệ thắng tăng <b>20%</b></span>
+            <span>🔔 Chúc mừng <b>nam***68</b> vừa HACK <b>Tài Xỉu</b> chuỗi thắng 10 tay liên tiếp</span>
+            <span>🔔 Chúc mừng <b>duong***44</b> vừa nâng cấp gói <b>Siêu VIP</b></span>
+            <span>🔔 Chúc mừng <b>hieu***77</b> vừa HACK <b>Đường Mạt Chược 2</b> (Lãi 100m)</span>
+            <span>🔔 Chúc mừng <b>quynh***21</b> vừa rút thành công <b>15.000.000đ</b> về MBBank</span>
+            <span>🔔 Chúc mừng <b>long***09</b> vừa HACK thành công <b>Bắn Cá</b> sảnh <b>TP</b> (Đạn 50k)</span>
+            <span>🔔 Chúc mừng <b>hai***33</b> vừa nổ hũ <b>Neko May Mắn</b> (x800)</span>
+            <span>🔔 Chúc mừng <b>tram***55</b> vừa kích hoạt <b>Tool Hack</b> thành công</span>
+        </div>
+    </div>
+
+    <div id="page-background"></div>
+    <div id="space-dust-overlay"></div>
+    <div id="background-effects"></div>
+    <div id="grid-overlay"></div>
+    <div class="video-overlay"></div>
+    <div class="shooting-stars">
+        <span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span>
+        <span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span>
+    </div>
+
+    <header class="header fadeIn">
+        <div class="header-left">
+            <a href="/brand-selection.html" class="back-button-user" style="position: static; transform: none; text-decoration: none;">← Chọn Lại</a>
+        </div>
+        
+        <div class="header-center">
+            <div class="user-status-row">
+                <div id="welcome-message">Chào, ...</div>
+                <div id="vip-badge-placeholder"></div>
+            </div>
+            
+            <div class="vip-container" id="vip-progress-ui" style="display:none;">
+                <div class="vip-progress-track">
+                    <div class="vip-progress-fill" id="vip-fill-bar"></div>
+                </div>
+                <div class="vip-text">
+                    <span id="vip-current-money">0</span>
+                    <span id="vip-target-money">3tr (VIP)</span>
+                </div>
+            </div>
+            
+            <div id="live-clock-container"></div>
+        </div>
+
+        <div class="header-right">
+            <div class="header-right-content">
+                <div id="coin-display">Token: ...</div>
+                <button class="logout-button">Đăng Xuất</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content fadeIn" style="animation-delay: 0.2s;">
+        <h2 class="main-title" id="main-title-header">Đang tải...</h2>
+        <div class="grid-container" id="lobby-container"></div>
+    </main>
+    
+    <div class="terminal-notification fadeIn" style="animation-delay: 0.5s;">
+        <div class="terminal-bot-icon"><img src="/assets/images/bot-icon.png" alt="Bot Icon"></div>
+        <div class="terminal-content">
+            <div class="terminal-header">Terminal</div>
+            <div class="terminal-body"><span id="terminal-message"></span><span class="cursor"></span></div>
+        </div>
+    </div>
+
+    <script src="/js/global.js"></script>
+    <script>
+        (function() {
+            const token = localStorage.getItem('ironx_token');
+            const username = localStorage.getItem('username');
+            if (!username || !token) return;
+            fetch(`/api/user-info?username=${username}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.userInfo.token_balance !== undefined) {
+                    const coinSpan = document.getElementById('coin-display');
+                    if (coinSpan) coinSpan.textContent = `Token: ${data.userInfo.token_balance}`;
+                }
+            })
+            .catch(err => console.error('Lỗi lấy token:', err));
+        })();
+
+        // Lấy token từ localStorage
+        const token = localStorage.getItem('ironx_token');
+        const username = localStorage.getItem('username');
+
+        document.querySelector('.logout-button').addEventListener('click', () => { 
+            localStorage.clear(); sessionStorage.clear(); window.location.href = '/'; 
+        });
+
+        function updateClock() { 
+            const clockContainer = document.getElementById('live-clock-container'); 
+            if (!clockContainer) return; 
+            const now = new Date(); 
+            clockContainer.innerHTML = `<span class="clock-time">${now.toLocaleTimeString('vi-VN')}</span><span class="clock-date">${now.toLocaleDateString('vi-VN')}</span>`; 
+        }
+        
+        // === LOGIC TERMINAL BẮN CÁ ===
+        const terminalMessages = [
+            "Đang kết nối tới Sảnh Bắn Cá...",
+            "Đang quét tọa độ Boss...",
+            "Phân tích quỹ đạo đạn...",
+            "Phát hiện Boss Rồng tại sảnh JILI...",
+            "Tối ưu hóa thuật toán khóa mục tiêu...",
+            "Hệ thống sẵn sàng: Chế độ Auto-Lock."
+        ];
+        let lastMessageIndex = -1;
+        let typingInterval;
+
+        function typeMessage(element, message) {
+            if (typingInterval) clearInterval(typingInterval);
+            let i = 0;
+            element.innerHTML = '';
+            typingInterval = setInterval(() => {
+                if (i < message.length) {
+                    element.textContent += message.charAt(i);
+                    i++;
+                } else {
+                    clearInterval(typingInterval);
+                }
+            }, 50);
+        }
+
+        function showNextTerminalMessage() {
+            const messageEl = document.getElementById('terminal-message');
+            if (!messageEl) return;
+            let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * terminalMessages.length);
+            } while (randomIndex === lastMessageIndex && terminalMessages.length > 1);
+            lastMessageIndex = randomIndex;
+            typeMessage(messageEl, terminalMessages[randomIndex]);
+        }
+
+        // Hàm cập nhật VIP (giữ nguyên logic cũ nếu có, hoặc thêm mới)
+        async function updateVipDisplay(username) {
+            // Tạm thời ẩn thanh VIP nếu không có dữ liệu
+            const vipContainer = document.getElementById('vip-progress-ui');
+            if (vipContainer) vipContainer.style.display = 'none';
+        }
+
+        window.onload = async () => {
+            updateClock(); 
+            setInterval(updateClock, 1000);
+
+            // Kích hoạt Terminal
+            showNextTerminalMessage();
+            setInterval(showNextTerminalMessage, 6000);
+
+            const brandName = sessionStorage.getItem('selectedBrand');
+            if (!brandName) { 
+                window.location.href = '/brand-selection.html'; 
+                return; 
+            }
+            document.getElementById('main-title-header').textContent = `SẢNH BẮN CÁ`;
+
+            if (!username || !token) { 
+                window.location.href = '/'; 
+                return; 
+            }
+
+            // Cập nhật VIP
+            if (username) updateVipDisplay(username);
+
+            try {
+                // Gọi API user-info và lobbies đồng thời, có kèm token
+                const [userRes, lobbyRes] = await Promise.all([
+                    fetch(`/api/user-info?username=${username}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    }),
+                    fetch('/api/lobbies?category=banca', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    })
+                ]);
+
+                const userData = await userRes.json();
+                const lobbyData = await lobbyRes.json();
+
+                if (userData.success) {
+                    document.getElementById('welcome-message').textContent = `Chào, ${userData.userInfo.username}`;
+                    // SỬA: Lấy token trực tiếp từ token_balance thay vì coins_by_brand theo brand
+                    const tokenBalance = userData.userInfo.token_balance || 0;
+                    document.getElementById('coin-display').textContent = `Token: ${tokenBalance}`;
+                } else {
+                    console.error("Lỗi user data:", userData.message);
+                }
+
+                const lobbyContainer = document.getElementById('lobby-container');
+                lobbyContainer.innerHTML = '';
+                if (lobbyData.success && lobbyData.lobbies && lobbyData.lobbies.length > 0) {
+                    lobbyData.lobbies.forEach(lobby => {
+                        const card = document.createElement('a');
+                        card.href = `/games.html?lobby_id=${lobby._id}&lobby_name=${encodeURIComponent(lobby.name)}&category=banca`;
+                        card.className = 'game-card-enhanced dashboard-lobby-card';
+                        card.innerHTML = `
+                        <div class="game-card-inner-frame">
+                            <div class="card-image-wrapper">
+                                <img src="${lobby.logo_url}" alt="${lobby.name}" loading="lazy">
+                            </div>
+                        </div>
+                        <div class="game-card-content">
+                            <button class="action-button" style="background: linear-gradient(45deg, #0077b6, #00b4d8); margin-top: auto;">${lobby.name}</button>
+                        </div>`;
+                        lobbyContainer.appendChild(card);
+                    });
+                } else {
+                    lobbyContainer.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: #fff;">Chưa có sảnh Bắn Cá.</p>`;
+                }
+            } catch (error) {
+                console.error("Lỗi khi tải dữ liệu:", error);
+                document.getElementById('lobby-container').innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: #ff6b6b;">Lỗi kết nối, vui lòng thử lại sau.</p>`;
+            }
+        };
+
+        const overlay = document.querySelector('.video-overlay');
+        if (overlay) { 
+            window.addEventListener('mousemove', (e) => { 
+                overlay.style.setProperty('--mouse-x', `${e.clientX}px`); 
+                overlay.style.setProperty('--mouse-y', `${e.clientY}px`); 
+            }); 
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+{
+    "success": true,
+    "lobbies": [
+        {
+            "_id": "692068248140e638177db92d",
+            "name": "JILI B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763994445890-482927860.gif",
+            "__v": 0,
+            "position": 1,
+            "category": "banca"
+        },
+        {
+            "_id": "692068398140e638177db930",
+            "name": "FC B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995077765-682109860.gif",
+            "__v": 0,
+            "position": 2,
+            "category": "banca"
+        },
+        {
+            "_id": "692068558140e638177db933",
+            "name": "TP B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995062495-100033886.gif",
+            "__v": 0,
+            "position": 3,
+            "category": "banca"
+        },
+        {
+            "_id": "692068698140e638177db936",
+            "name": "JDB B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995180713-426274804.gif",
+            "__v": 0,
+            "position": 4,
+            "category": "banca"
+        },
+        {
+            "_id": "6920688a8140e638177db939",
+            "name": "KA B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995131245-730409877.gif",
+            "__v": 0,
+            "position": 5,
+            "category": "banca"
+        },
+        {
+            "_id": "692068ac8140e638177db93c",
+            "name": "CQ9 B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995155214-673185891.gif",
+            "__v": 0,
+            "position": 6,
+            "category": "banca"
+        },
+        {
+            "_id": "692068e98140e638177db93f",
+            "name": "FTG B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763845840105-207354126.gif",
+            "__v": 0,
+            "position": 7,
+            "category": "banca"
+        },
+        {
+            "_id": "692069048140e638177db942",
+            "name": "SG B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995057065-325989503.gif",
+            "__v": 0,
+            "position": 8,
+            "category": "banca"
+        },
+        {
+            "_id": "692069348140e638177db945",
+            "name": "YL B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995147030-414751602.gif",
+            "__v": 0,
+            "position": 9,
+            "category": "banca"
+        },
+        {
+            "_id": "692069548140e638177db948",
+            "name": "DRS B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995164054-87630607.gif",
+            "__v": 0,
+            "position": 10,
+            "category": "banca"
+        },
+        {
+            "_id": "692069678140e638177db94b",
+            "name": "AW B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995140446-294279430.gif",
+            "__v": 0,
+            "position": 11,
+            "category": "banca"
+        },
+        {
+            "_id": "692069758140e638177db94e",
+            "name": "RSG B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995109416-216617595.gif",
+            "__v": 0,
+            "position": 12,
+            "category": "banca"
+        },
+        {
+            "_id": "692069898140e638177db951",
+            "name": "LUCKY 365 B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995069478-557477685.gif",
+            "__v": 0,
+            "position": 13,
+            "category": "banca"
+        },
+        {
+            "_id": "692069968140e638177db954",
+            "name": "RTG B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995050333-278105046.gif",
+            "__v": 0,
+            "position": 14,
+            "category": "banca"
+        },
+        {
+            "_id": "692069a38140e638177db957",
+            "name": "SWG B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995174120-882021338.gif",
+            "__v": 0,
+            "position": 15,
+            "category": "banca"
+        },
+        {
+            "_id": "692069bd8140e638177db95a",
+            "name": "FAST SPIN B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995044207-199446790.gif",
+            "__v": 0,
+            "position": 16,
+            "category": "banca"
+        },
+        {
+            "_id": "692069ca8140e638177db95d",
+            "name": "VA B\u1eaeN C\u00c1",
+            "logo_url": "\/uploads\/logo-1763995169297-713643318.gif",
+            "__v": 0,
+            "position": 17,
+            "category": "banca"
+        }
+    ]
+}

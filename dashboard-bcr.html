@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="vi">
+    <script>
+(function() {
+    // Đường dẫn muốn chuyển hướng khi phát hiện hành vi xem source
+    const BLOCK_REDIRECT = '/404.html';
+    
+    function redirectToBlock() {
+        if (window.location.pathname !== BLOCK_REDIRECT && window.location.pathname !== '/404') {
+            window.location.href = BLOCK_REDIRECT;
+        }
+    }
+
+    // 1. Chặn chuột phải (context menu)
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        redirectToBlock();
+    });
+
+    // 2. Chặn các phím tắt xem source / mở devtools
+    document.addEventListener('keydown', function(e) {
+        // F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+        // Ctrl+U, Ctrl+S, Ctrl+C, Ctrl+I, Ctrl+Shift+I
+        if (e.ctrlKey) {
+            const key = e.key.toLowerCase();
+            if (key === 'u' || key === 's' || key === 'c' || key === 'i') {
+                e.preventDefault();
+                redirectToBlock();
+            }
+        }
+        // Ctrl+Shift+I (cũng là tổ hợp mở devtools)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+    });
+
+    // 3. Phát hiện DevTools đang mở (qua kỹ thuật `debugger` + đo thời gian)
+    // Phương pháp này sẽ redirect nếu DevTools được mở sau khi trang đã tải
+    (function detectDevTools() {
+        let count = 0;
+        setInterval(function() {
+            const before = Date.now();
+            debugger;
+            const after = Date.now();
+            if (after - before > 100) {   // Nếu debugger bị pause -> DevTools đang mở
+                redirectToBlock();
+            }
+            // Dừng sau 10 lần để tránh ảnh hưởng hiệu suất quá nhiều
+            if (++count > 20) clearInterval(this);
+        }, 1500);
+    })();
+
+    // 4. Kỹ thuật ẩn nội dung nếu DevTools mở ngay từ đầu (dùng Object.defineProperty)
+    try {
+        const x = new Image();
+        Object.defineProperty(x, 'id', {
+            get: function() {
+                redirectToBlock();
+                return '';
+            }
+        });
+        setInterval(function() {
+            console.log(x);
+            console.clear();
+        }, 1000);
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>BCR Dashboard | IronxSlot</title>
+    <link rel="icon" type="image/png" href="/assets/images/icon-nohu.png">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;900&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background:#050505; font-family:'Poppins','Share Tech Mono',monospace; color:#f0f0f0; min-height:100vh; overflow-x:hidden; }
+        #bg-grid { position:fixed; inset:0; z-index:0; pointer-events:none; background-image:linear-gradient(rgba(217,4,41,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(217,4,41,0.07) 1px,transparent 1px); background-size:32px 32px; animation:grid-shift 8s linear infinite; }
+        #bg-radial { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(217,4,41,0.12),transparent 70%); }
+        @keyframes grid-shift { 0%,100%{opacity:.5;transform:translate(0,0)} 50%{opacity:.9;transform:translate(2px,-1px)} }
+        #matrixCanvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:1; opacity:0.25; pointer-events:none; }
+        .shooting-stars { position:fixed; top:0; left:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+        .shooting-stars .star { position:absolute; width:2px; height:2px; background:white; opacity:0; box-shadow:0 0 8px #fff; animation:shoot 3s linear infinite; }
+        @keyframes shoot { 0%{transform:translate(0,0) scale(1);opacity:1;} 70%{opacity:1;} 100%{transform:translate(calc(-100vw - 100px),80vh) scale(0.2);opacity:0;} }
+        .star:nth-child(1){top:20%;left:85%;animation-delay:0s}
+        .dashboard-content { position:relative; z-index:10; max-width:1400px; margin:0 auto; padding:20px; }
+        .dashboard-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:15px; background:rgba(8,0,0,0.8); backdrop-filter:blur(12px); border:1px solid rgba(217,4,41,0.25); border-radius:12px; padding:12px 24px; margin-bottom:30px; }
+        .glitch-text { font-family:'Orbitron',monospace; font-size:1.6rem; font-weight:900; color:#fff; text-shadow:0 0 5px #d90429,0 0 10px #a40606; letter-spacing:2px; }
+        .back-button-user { background:rgba(217,4,41,0.12); border:1px solid rgba(217,4,41,0.4); color:#ff6b6b; padding:6px 14px; border-radius:8px; text-decoration:none; font-size:0.8rem; transition:0.2s; display:inline-block; }
+        .user-panel-cyber { display:flex; align-items:center; gap:12px; background:rgba(0,0,0,0.6); padding:5px 12px; border-radius:30px; border:1px solid #d90429; }
+        .token-badge { background:#000; padding:2px 10px; border-radius:20px; font-family:monospace; font-weight:bold; color:#00ff8c; border:1px solid #00ff8c; }
+        .rooms-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); gap:25px; margin-top:20px; }
+        .room-card { background:rgba(15,0,0,0.75); backdrop-filter:blur(8px); border:1px solid rgba(217,4,41,0.35); border-radius:16px; padding:15px; transition:all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1); }
+        .room-card:hover { border-color:#d90429; box-shadow:0 0 20px rgba(217,4,41,0.3); transform:translateY(-5px); }
+        .card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+        .room-name { font-family:'Orbitron'; font-size:1.2rem; color:#ffd700; }
+        .winrate-badge { padding:4px 10px; border-radius:20px; font-size:0.8rem; font-weight:bold; transition:all 0.2s; }
+        .winrate-gold { background:#ffd70020; color:#ffd700; border:1px solid #ffd700; box-shadow:0 0 6px rgba(255,215,0,0.3); }
+        .winrate-green { background:#00ff8c20; color:#00ff8c; border:1px solid #00ff8c; box-shadow:0 0 6px rgba(0,255,140,0.3); }
+        .winrate-red { background:#ff003c20; color:#ff6b6b; border:1px solid #ff6b6b; }
+        .mini-road { display:flex; gap:4px; overflow-x:auto; margin:10px 0; background:rgba(0,0,0,0.4); border-radius:8px; padding:8px; justify-content:center; min-height:220px; }
+        .road-col { display:flex; flex-direction:column; gap:4px; }
+        .mini-cell { width:32px; height:32px; background:#1a1a1a; border-radius:4px; display:flex; align-items:center; justify-content:center; transition:0.1s; }
+        .mini-cell img { width:28px; height:28px; border-radius:2px; }
+        .stats-mini { display:flex; gap:12px; font-size:0.7rem; margin:8px 0; }
+        .stat-item { background:#111; padding:2px 8px; border-radius:12px; }
+        .btn-join { background:linear-gradient(90deg,#a40606,#d90429); border:none; padding:8px 12px; border-radius:30px; color:white; font-weight:bold; cursor:pointer; width:100%; margin-top:10px; transition:0.2s; }
+        .btn-join:hover { filter:brightness(1.1); box-shadow:0 0 12px rgba(217,4,41,0.5); transform:scale(1.02); }
+        .custom-modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); z-index:1000; align-items:center; justify-content:center; }
+        .custom-modal-box { background:#0e0000; border:2px solid #d90429; border-radius:16px; width:90%; max-width:420px; padding:20px; text-align:center; box-shadow:0 0 30px rgba(217,4,41,0.5); animation:fadeInUp 0.2s ease; }
+        @keyframes fadeInUp { from{ opacity:0; transform:translateY(20px); } to{ opacity:1; transform:translateY(0); } }
+        .modal-actions { display:flex; gap:15px; justify-content:center; margin-top:20px; }
+        .btn-modal { padding:8px 20px; border-radius:30px; border:none; font-weight:bold; cursor:pointer; transition:0.2s; }
+        .btn-cancel { background:#2a2a2a; color:#fff; }
+        .btn-cancel:hover { background:#444; }
+        .btn-confirm { background:#d90429; color:white; }
+        .btn-confirm:hover { background:#ff1a40; box-shadow:0 0 10px #d90429; }
+        #resetTimer { margin-left: 12px; font-size:0.7rem; background:#000; padding:4px 8px; border-radius:4px; font-family:monospace; color:#ffd700; border:1px solid #ffd700; }
+        @media (max-width:700px){ .rooms-grid{grid-template-columns:1fr;} .mini-cell{width:26px;height:26px;} .mini-cell img{width:22px;height:22px;} .mini-road{gap:2px;} }
+    </style>
+</head>
+<body>
+    <div id="bg-grid"></div><div id="bg-radial"></div>
+    <canvas id="matrixCanvas"></canvas>
+    <div class="shooting-stars"><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span></div>
+    <div class="dashboard-content">
+        <header class="dashboard-header">
+            <div><a href="/brand-selection.html" class="back-button-user">← Chọn Lại</a></div>
+            <h1 class="glitch-text">📊 BCR DASHBOARD (LIVE)</h1>
+            <div class="server-info">SERVER: LK68XJACKY | STATUS: ONLINE</div>
+            <div id="authSection"></div>
+        </header>
+        <div class="rooms-grid" id="roomsGrid">Đang tải dữ liệu bàn...</div>
+    </div>
+    <div id="confirmModal" class="custom-modal-overlay">
+        <div class="custom-modal-box">
+            <div class="modal-title">⚠️ XÁC NHẬN VÀO BÀN</div>
+            <p>Bàn: <strong id="modalRoomName"></strong></p>
+            <p>Phí vào bàn: <strong style="color:#00ff41;">10 Token</strong></p>
+            <p>Phí duy trì: <strong style="color:#00ff41;">2 Token / 30s</strong></p>
+            <div class="modal-actions"><button class="btn-modal btn-cancel" onclick="closeModal()">HỦY</button><button class="btn-modal btn-confirm" id="confirmRoomBtn">XÁC NHẬN</button></div>
+        </div>
+    </div>
+    <script>
+        // ========== MATRIX BACKGROUND ==========
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize); resize();
+        const chars = "01_XY_HACK";
+        const drops = Array(Math.floor(canvas.width/20)).fill(1);
+        function draw(){
+            ctx.fillStyle = "rgba(0,0,0,0.05)";
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle = "#0F0";
+            ctx.font = "14px monospace";
+            for(let i=0;i<drops.length;i++){
+                const t = chars[Math.floor(Math.random()*chars.length)];
+                ctx.fillText(t, i*20, drops[i]*20);
+                if(drops[i]*20 > canvas.height && Math.random()>0.975) drops[i]=0;
+                drops[i]++;
+            }
+        }
+        setInterval(draw, 50);
+
+        // ========== AUTH (IRONXSLOT TOKEN) ==========
+        function getToken(){ return localStorage.getItem('ironx_token'); }
+        function getUsername(){ return localStorage.getItem('username'); }
+        async function updateAuthDisplay(){
+            const token = getToken();
+            if(!token){ renderGuest(); return; }
+            try{
+                const res = await fetch(`/api/user-info?username=${getUsername()}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if(data.success && data.userInfo){
+                    document.getElementById('authSection').innerHTML = `
+                        <div class="user-panel-cyber">
+                            <span>${data.userInfo.username}</span>
+                            <span class="token-badge">TOKEN: ${data.userInfo.token_balance}</span>
+                            <button onclick="logout()" class="back-button-user" style="background:none;">THOÁT</button>
+                        </div>
+                    `;
+                } else renderGuest();
+            }catch(e){ renderGuest(); }
+        }
+        function renderGuest(){
+            document.getElementById('authSection').innerHTML = `<button onclick="location.href='login.html'" class="back-button-user" style="background:#333;">ĐĂNG NHẬP</button>`;
+        }
+        function logout(){ localStorage.clear(); window.location.href='/'; }
+        function closeModal(){ document.getElementById('confirmModal').style.display='none'; }
+
+        // ========== DỮ LIỆU BÀN ĐỘNG ==========
+        let tablesData = [];
+
+        // Cấu trúc bàn gốc (lấy ID, tên)
+        const baseTables = [
+            { id:"1", name:"BÀN 1" }, { id:"2", name:"BÀN 2" }, { id:"3", name:"BÀN 3" }, { id:"4", name:"BÀN 4" }, { id:"5", name:"BÀN 5" },
+            { id:"1001", name:"BÀN C01" }, { id:"1002", name:"BÀN C02" }, { id:"1003", name:"BÀN C03" }, { id:"1004", name:"BÀN C04" },
+            { id:"1005", name:"BÀN C05" }, { id:"1006", name:"BÀN C06" }, { id:"1007", name:"BÀN C07" }, { id:"1008", name:"BÀN C08" },
+            { id:"1009", name:"BÀN C09" }, { id:"1010", name:"BÀN C10" }, { id:"1011", name:"BÀN C11" }, { id:"1012", name:"BÀN C12" },
+            { id:"1013", name:"BÀN C13" }, { id:"1014", name:"BÀN C14" }, { id:"1015", name:"BÀN C15" }, { id:"1016", name:"BÀN C16" }
+        ];
+
+        // Hàm sinh chuỗi kết quả mới (dài 30-50 ký tự) và thống kê
+        function generateNewTableData(id, name){
+            const length = Math.floor(Math.random() * 21) + 30; // 30-50
+            let result = '';
+            let stats = { P:0, B:0, T:0 };
+            for(let i=0;i<length;i++){
+                const r = Math.random();
+                if(r < 0.45) { result += 'P'; stats.P++; }
+                else if(r < 0.90) { result += 'B'; stats.B++; }
+                else { result += 'T'; stats.T++; }
+            }
+            return {
+                id: id,
+                name: name,
+                result: result,
+                statsP: stats.P,
+                statsB: stats.B,
+                statsT: stats.T,
+                aiWinRate: Math.floor(Math.random() * 26) + 75,
+                nextPred: ['P','B'][Math.floor(Math.random()*2)],
+                confidence: Math.floor(Math.random() * 40) + 60
+            };
+        }
+
+        // RESET toàn bộ bảng (gọi mỗi 5 phút)
+        function resetAllTables(){
+            console.log("🔄 RESET ALL TABLES");
+            tablesData = baseTables.map(t => generateNewTableData(t.id, t.name));
+            renderDashboard();
+            // Reset timer đếm ngược
+            resetCountdown = 300;
+            updateResetTimerDisplay();
+        }
+
+        // Đếm ngược reset
+        let resetCountdown = 300;
+        let resetTimerInterval = null;
+        function updateResetTimerDisplay(){
+            const mins = Math.floor(resetCountdown / 60);
+            const secs = resetCountdown % 60;
+            const el = document.getElementById('resetTimer');
+            if(el) el.innerText = `RESET sau: ${mins}:${secs.toString().padStart(2,'0')}`;
+        }
+        function startResetCountdown(){
+            if(resetTimerInterval) clearInterval(resetTimerInterval);
+            resetTimerInterval = setInterval(() => {
+                if(resetCountdown <= 1){
+                    clearInterval(resetTimerInterval);
+                    resetAllTables();
+                    resetCountdown = 300;
+                    updateResetTimerDisplay();
+                    startResetCountdown(); // khởi động lại
+                } else {
+                    resetCountdown--;
+                    updateResetTimerDisplay();
+                }
+            }, 1000);
+        }
+
+        // Cập nhật từng bàn (thêm một kết quả mới, dùng chung cho interval 20s)
+        function randomResult(){
+            const r = Math.random();
+            if(r < 0.45) return 'P';
+            if(r < 0.90) return 'B';
+            return 'T';
+        }
+        function updateTable(table){
+            const newRes = randomResult();
+            table.result += newRes;
+            if(table.result.length > 100) table.result = table.result.slice(-100);
+            if(newRes === 'P') table.statsP++;
+            else if(newRes === 'B') table.statsB++;
+            else table.statsT++;
+            table.aiWinRate = Math.floor(Math.random() * 26) + 75;
+            const last = table.result.slice(-1);
+            if(last === 'P') table.nextPred = (Math.random() > 0.6 ? 'B' : 'P');
+            else if(last === 'B') table.nextPred = (Math.random() > 0.6 ? 'P' : 'B');
+            else table.nextPred = (Math.random() > 0.5 ? 'P' : 'B');
+            table.confidence = Math.floor(Math.random() * 40) + 60;
+        }
+
+        function updateAllTables(){
+            for(let table of tablesData) updateTable(table);
+            renderDashboard();
+        }
+
+        function renderMiniRoad(resultStr){
+            const history = resultStr.split('');
+            const ROWS = 6, COLS = 6;
+            const recent = history.slice(-36);
+            let html = '';
+            for(let col=0; col<COLS; col++){
+                html += '<div class="road-col">';
+                for(let row=0; row<ROWS; row++){
+                    const idx = col * ROWS + row;
+                    if(idx < recent.length){
+                        const val = recent[idx];
+                        if(val === 'P' || val === 'B' || val === 'T'){
+                            html += `<div class="mini-cell"><img src="/assets/bcricon/${val}.png" alt="${val}" style="width:28px; height:28px;"></div>`;
+                        } else html += `<div class="mini-cell"></div>`;
+                    } else html += `<div class="mini-cell"></div>`;
+                }
+                html += '</div>';
+            }
+            return html;
+        }
+
+        function getWinrateClass(rate){
+            if(rate >= 85) return 'winrate-gold';
+            if(rate >= 70) return 'winrate-green';
+            return 'winrate-red';
+        }
+
+        function renderDashboard(){
+            const container = document.getElementById('roomsGrid');
+            if(!tablesData.length){
+                container.innerHTML = '<div style="color:#ff6b6b;text-align:center;">Không có bàn</div>';
+                return;
+            }
+            container.innerHTML = '';
+            tablesData.forEach(table => {
+                const winClass = getWinrateClass(table.aiWinRate);
+                const card = document.createElement('div');
+                card.className = 'room-card';
+                card.setAttribute('data-id', table.id);
+                card.innerHTML = `
+                    <div class="card-header">
+                        <span class="room-name">${table.name}</span>
+                        <span class="winrate-badge ${winClass}">${table.aiWinRate}%</span>
+                    </div>
+                    <div class="mini-road">${renderMiniRoad(table.result)}</div>
+                    <div class="stats-mini">
+                        <span class="stat-item">👤 P: ${table.statsP}</span>
+                        <span class="stat-item">🏦 B: ${table.statsB}</span>
+                        <span class="stat-item">🤝 T: ${table.statsT}</span>
+                    </div>
+                    <button class="btn-join" data-id="${table.id}" data-name="${table.name}">🚀 VÀO BÀN (10 TOKEN)</button>
+                `;
+                container.appendChild(card);
+            });
+            document.querySelectorAll('.btn-join').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = btn.getAttribute('data-id');
+                    const name = btn.getAttribute('data-name');
+                    openConfirmModal(id, name);
+                });
+            });
+        }
+
+        let selectedTableId = null, selectedTableName = null;
+        function openConfirmModal(id, name){
+            selectedTableId = id;
+            selectedTableName = name;
+            document.getElementById('modalRoomName').innerText = name;
+            document.getElementById('confirmModal').style.display = 'flex';
+        }
+
+        // ========== SỬA LỖI TRỪ TOKEN 2 LẦN ==========
+        // Bỏ hẳn việc gọi API deduct token tại dashboard, chỉ kiểm tra đăng nhập và chuyển hướng.
+        // Token sẽ được trừ 1 lần duy nhất tại bcr-tool.html khi vào bàn thực tế.
+        document.getElementById('confirmRoomBtn').addEventListener('click', async () => {
+            const token = getToken();
+            if(!token){ 
+                alert('Vui lòng đăng nhập'); 
+                window.location.href = 'login.html'; 
+                return; 
+            }
+            closeModal();
+            
+            // Lưu thông tin bàn được chọn vào sessionStorage
+            const tableData = tablesData.find(t => t.id === selectedTableId);
+            if(tableData) sessionStorage.setItem('bcr_current_table', JSON.stringify(tableData));
+            
+            // Chuyển hướng sang tool (tại đây sẽ trừ token và xử lý vào bàn)
+            window.location.href = `bcr-tool.html?tableId=${selectedTableId}&tableName=${encodeURIComponent(selectedTableName)}`;
+        });
+
+        // Khởi chạy
+        function init(){
+            resetAllTables(); // lần đầu tạo dữ liệu
+            startResetCountdown();
+            setInterval(() => updateAllTables(), 20000); // cập nhật 20s
+            updateAuthDisplay();
+        }
+        init();
+        window.onclick = e => { if(e.target === document.getElementById('confirmModal')) closeModal(); };
+    </script>
+</body>
+</html>

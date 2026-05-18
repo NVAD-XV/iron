@@ -1,0 +1,22 @@
+{
+  "name": "IronxSlot",
+  "short_name": "IronxSlot",
+  "description": "Công cụ HACK game slot IronxSlot",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#d90429",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/assets/images/icon-nohu.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/assets/images/icon-nohu.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

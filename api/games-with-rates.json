@@ -1,0 +1,14 @@
+{
+    "success": true,
+    "games": [
+        {
+            "_id": "69207a418140e638177dbad2",
+            "name": " C\u00e2u c\u00e1 th\u01b0\u1edfng ",
+            "lobby_id": "692069ca8140e638177db95d",
+            "image_url": "\/uploads\/image-1763736129933-694856494.webp",
+            "__v": 0,
+            "winRate": 23,
+            "isManual": false
+        }
+    ]
+}

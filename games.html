@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="vi">
+    <script>
+(function() {
+    // Đường dẫn muốn chuyển hướng khi phát hiện hành vi xem source
+    const BLOCK_REDIRECT = '/404.html';
+    
+    function redirectToBlock() {
+        if (window.location.pathname !== BLOCK_REDIRECT && window.location.pathname !== '/404') {
+            window.location.href = BLOCK_REDIRECT;
+        }
+    }
+
+    // 1. Chặn chuột phải (context menu)
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        redirectToBlock();
+    });
+
+    // 2. Chặn các phím tắt xem source / mở devtools
+    document.addEventListener('keydown', function(e) {
+        // F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+        // Ctrl+U, Ctrl+S, Ctrl+C, Ctrl+I, Ctrl+Shift+I
+        if (e.ctrlKey) {
+            const key = e.key.toLowerCase();
+            if (key === 'u' || key === 's' || key === 'c' || key === 'i') {
+                e.preventDefault();
+                redirectToBlock();
+            }
+        }
+        // Ctrl+Shift+I (cũng là tổ hợp mở devtools)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+    });
+
+    // 3. Phát hiện DevTools đang mở (qua kỹ thuật `debugger` + đo thời gian)
+    // Phương pháp này sẽ redirect nếu DevTools được mở sau khi trang đã tải
+    (function detectDevTools() {
+        let count = 0;
+        setInterval(function() {
+            const before = Date.now();
+            debugger;
+            const after = Date.now();
+            if (after - before > 100) {   // Nếu debugger bị pause -> DevTools đang mở
+                redirectToBlock();
+            }
+            // Dừng sau 10 lần để tránh ảnh hưởng hiệu suất quá nhiều
+            if (++count > 20) clearInterval(this);
+        }, 1500);
+    })();
+
+    // 4. Kỹ thuật ẩn nội dung nếu DevTools mở ngay từ đầu (dùng Object.defineProperty)
+    try {
+        const x = new Image();
+        Object.defineProperty(x, 'id', {
+            get: function() {
+                redirectToBlock();
+                return '';
+            }
+        });
+        setInterval(function() {
+            console.log(x);
+            console.clear();
+        }, 1000);
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title>IronxSlot - Chọn Sảnh</title>
+    <link rel="icon" type="image/png" href="/assets/images/icon-nohu.png">
+    
+    <!-- CSS Chung -->
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/user.css"> 
+        <link rel="stylesheet" href="/css/analysis.css">
+    <link rel="stylesheet" href="/css/analysis-slot.css">
+    <link rel="stylesheet" href="/css/analysis-soccer.css">
+    <link rel="stylesheet" href="/css/analysis-pilot.css">
+    <link rel="manifest" href="/manifest.json">
+</head><body class="games-page">
+    <style>
+        /* === FIX LỖI HEADER DESKTOP === */
+        body.games-page .header {
+            height: auto !important;
+            min-height: 80px;
+            padding-bottom: 15px;
+            align-items: flex-start;
+            padding-top: 15px;
+        }
+
+        .games-header #live-clock-container {
+            position: static !important;
+            transform: none !important;
+            margin-top: 4px;
+            font-size: 0.9em;
+            line-height: 1.2;
+            opacity: 0.9;
+        }
+
+        /* === FIX LỖI HEADER MOBILE === */
+        @media (max-width: 768px) {
+            body.games-page .header {
+                flex-wrap: wrap;
+                justify-content: space-between;
+                padding: 10px 15px !important;
+                gap: 5px;
+            }
+            body.games-page .header-left { flex-basis: 45%; order: 1; display: flex; align-items: center; }
+            body.games-page .header-right { flex-basis: 45%; order: 2; display: flex; justify-content: flex-end; align-items: center; }
+            .header-right-content { transform: scale(0.9); transform-origin: right center; }
+            body.games-page .header-center { flex-basis: 100%; order: 3; margin-top: 10px; display: flex; flex-direction: column; align-items: center; }
+            .user-status-row { transform: scale(0.95); }
+        }
+
+        /* ============================================= */
+        /* === CSS MỚI: HIỆU ỨNG SỌC CHẠY CHO NÚT === */
+        /* ============================================= */
+        #filter-container { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+
+        /* 1. Style Cơ Bản Của Nút */
+        .filter-btn {
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 10px 25px; /* To hơn chút cho đẹp */
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 800; /* Chữ đậm hơn */
+            text-transform: uppercase;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            overflow: hidden; /* Để giấu phần sọc chạy ra ngoài */
+            z-index: 1; /* Để nội dung nổi lên trên */
+            font-family: 'Roboto', sans-serif;
+            letter-spacing: 0.5px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        /* 2. Màu Nền Cho Từng Nút (Gradient Đậm) */
+        .filter-btn.filter-all { background: linear-gradient(180deg, #ff3333, #b30000); border-color: #ff6666; }
+        .filter-btn.filter-jackpot { background: linear-gradient(180deg, #00e676, #008040); border-color: #69f0ae; }
+        .filter-btn.filter-play { background: linear-gradient(180deg, #ffcc00, #ff8800); border-color: #ffe57f; }
+        .filter-btn.filter-wait { background: linear-gradient(180deg, #d50000, #8a0000); border-color: #ff5252; }
+
+        /* 3. Lớp Sọc Chéo Chạy (Giống thanh tiến trình) */
+        .filter-btn::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background-image: linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.35) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.35) 50%,
+                rgba(255, 255, 255, 0.35) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 20px 20px;
+            animation: move-stripes-btn 1s linear infinite;
+            z-index: -1;
+            mix-blend-mode: overlay;
+        }
+
+        /* 4. Hiệu Ứng Bóng Kính (Glass) Ở Nửa Trên */
+        .filter-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 45%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.5), rgba(255,255,255,0.1));
+            border-radius: 50px 50px 100% 100% / 20px;
+            z-index: -1;
+            opacity: 0.8;
+        }
+
+        /* 5. Animation Chạy Sọc */
+        @keyframes move-stripes-btn {
+            0% { background-position: 0 0; }
+            100% { background-position: 20px 0; }
+        }
+
+        /* 6. Hiệu Ứng Hover & Active */
+        .filter-btn:hover { 
+            transform: translateY(-3px); 
+            filter: brightness(1.2); 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+        }
+        .filter-btn.active { 
+            transform: scale(1.05); 
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.6), inset 0 0 10px rgba(255,255,255,0.3);
+            border: 2px solid #fff;
+        }
+    </style>
+    <style>
+        /* FIX LỖI HEADER BỊ CHE TRÊN MOBILE */
+        @media (max-width: 768px) {
+            body.games-page .header {
+                padding-top: 65px !important;
+                position: relative;
+                z-index: 10;
+            }
+            body.games-page .header-left {
+                margin-top: 5px;
+            }
+        }
+    </style>
+    <!-- Dòng chữ chạy thông báo trúng thưởng (Nội dung MỚI & DÀI) -->
+<div class="fake-winner-marquee">
+    <div class="marquee-content">
+        <span>🔔 Chúc mừng <b>minh***99</b> vừa HACK thành công <b>Nổ Hũ</b> sảnh <b>MB66</b> (x500)</span>
+        <span>🔔 Chúc mừng <b>tuan***22</b> vừa HACK thành công <b>Bắn Cá</b> sảnh <b>88BET</b> (Lãi 20m)</span>
+        <span>🔔 Chúc mừng <b>hung***11</b> vừa lên hạng <b>VIP</b> - Nhận Tool miễn phí</span>
+        <span>🔔 Chúc mừng <b>linh***05</b> vừa HACK thành công <b>Phi Công</b> (x15.5)</span>
+        <span>🔔 Chúc mừng <b>khoa***88</b> vừa rút thành công <b>50.000.000đ</b> về Vietcombank</span>
+        <span>🔔 Chúc mừng <b>vyvy***90</b> vừa nổ hũ <b>Kho Báu Aztec</b> sảnh <b>PG</b> (x2000)</span>
+        <span>🔔 Chúc mừng <b>thanh***12</b> vừa tiêu diệt <b>Boss Rồng</b> nhận <b>35m</b></span>
+        <span>🔔 Hệ thống vừa cập nhật thuật toán <b>Sảnh JILI</b> - Tỷ lệ thắng tăng <b>20%</b></span>
+        <span>🔔 Chúc mừng <b>nam***68</b> vừa HACK <b>Tài Xỉu</b> chuỗi thắng 10 tay liên tiếp</span>
+        <span>🔔 Chúc mừng <b>duong***44</b> vừa nâng cấp gói <b>Siêu VIP</b></span>
+        <span>🔔 Chúc mừng <b>hieu***77</b> vừa HACK <b>Đường Mạt Chược 2</b> (Lãi 100m)</span>
+        <span>🔔 Chúc mừng <b>quynh***21</b> vừa rút thành công <b>15.000.000đ</b> về MBBank</span>
+        <span>🔔 Chúc mừng <b>long***09</b> vừa HACK thành công <b>Bắn Cá</b> sảnh <b>TP</b> (Đạn 50k)</span>
+        <span>🔔 Chúc mừng <b>hai***33</b> vừa nổ hũ <b>Neko May Mắn</b> (x800)</span>
+        <span>🔔 Chúc mừng <b>tram***55</b> vừa kích hoạt <b>Tool Hack</b> thành công</span>
+    </div>
+</div>
+    <div id="page-background"></div>
+    <div id="space-dust-overlay"></div>
+    <div id="background-effects"></div>
+    <div id="grid-overlay"></div>
+    <div class="video-overlay"></div>
+    <div class="shooting-stars">
+        <span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span>
+    </div>
+
+    <!-- === HEADER === -->
+    <header class="header games-header fadeIn">
+        <div class="header-left">
+            <a href="javascript:history.back()" class="back-button-user" style="position: static; transform: none; text-decoration: none;">← Quay Lại</a>
+        </div>
+        
+        <!-- Cột Giữa -->
+        <div class="header-center">
+            <div class="user-status-row">
+                <div id="welcome-message">Chào, ...</div>
+                <div id="vip-badge-placeholder"></div>
+            </div>
+            
+            <div class="vip-container" id="vip-progress-ui" style="display:none;">
+                <div class="vip-progress-track">
+                    <div class="vip-progress-fill" id="vip-fill-bar"></div>
+                </div>
+                <div class="vip-text">
+                    <span id="vip-current-money">0</span>
+                    <span id="vip-target-money">3tr (VIP)</span>
+                </div>
+            </div>
+            
+            <div id="live-clock-container"></div>
+        </div>
+
+        <!-- Cột Phải -->
+        <div class="header-right">
+            <div class="header-right-content">
+                <div id="coin-display">Token: ...</div>
+                <button class="logout-button">Đăng Xuất</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content fadeIn" style="animation-delay: 0.2s;">
+        <!-- Tên Sảnh -->
+        <h2 class="main-title" id="lobby-title-display">Đang tải tên sảnh...</h2>
+
+        <!-- BỘ LỌC GAME (ĐÃ CẬP NHẬT CSS) -->
+        <div id="filter-container">
+            <button class="filter-btn filter-all active" data-filter="all">Tất Cả</button>
+            <button class="filter-btn filter-jackpot" data-filter="jackpot">Jackpot</button>
+            <button class="filter-btn filter-play" data-filter="play">Chơi</button>
+            <button class="filter-btn filter-wait" data-filter="wait">Chờ</button>
+        </div>
+
+        <div class="search-container">
+    <input type="text" id="game-search-input" placeholder="Nhập tên game để tìm kiếm..." maxlength="20">
+</div>
+        
+        <div class="grid-container" id="game-container"></div>
+    </main>
+    
+    <div class="terminal-notification fadeIn" style="animation-delay: 0.5s;">
+        <div class="terminal-bot-icon"><img src="/assets/images/bot-icon.png" alt="Bot Icon"></div>
+        <div class="terminal-content">
+            <div class="terminal-header">Terminal</div>
+            <div class="terminal-body"><span id="terminal-message"></span><span class="cursor"></span></div>
+        </div>
+    </div>
+
+    <script src="/js/global.js"></script>
+    <script>
+        const token = localStorage.getItem('ironx_token');
+        const username = localStorage.getItem('username');
+        const coinDisplay = document.getElementById('coin-display');
+        const welcomeMessage = document.getElementById('welcome-message');
+
+        function updateClock() { 
+            const clockContainer = document.getElementById('live-clock-container'); 
+            if (!clockContainer) return; 
+            const now = new Date(); 
+            clockContainer.innerHTML = `<span class="clock-time">${now.toLocaleTimeString('vi-VN')}</span><span class="clock-date">${now.toLocaleDateString('vi-VN')}</span>`; 
+        }
+        
+        function updateVipDisplay(username) {
+            const vipContainer = document.getElementById('vip-progress-ui');
+            if (vipContainer) vipContainer.style.display = 'none';
+        }
+        
+        let terminalMessages = [];
+        let lastMessageIndex = -1;
+        let typingInterval;
+
+        function generateGameMessages(games = []) {
+            let messages = [
+                "Đang kết nối tới máy chủ dữ liệu...",
+                "Đang giải mã thuật toán RNG của nhà cái..."
+            ];
+            const highRateGames = games.filter(game => game.winRate >= 80).sort((a, b) => b.winRate - a.winRate);
+            const mediumGames = games.filter(game => game.winRate >= 60 && game.winRate < 80);
+            if (highRateGames.length > 0) {
+                highRateGames.forEach(game => {
+                    messages.push(`Hệ thống phát hiện thấy game "${game.name}" đang có tỉ lệ jackpot cao (${game.winRate}%)`);
+                    messages.push(`CẢNH BÁO: Game "${game.name}" đang vào cầu (Rate: ${game.winRate}%)`);
+                    messages.push(`Tín hiệu TỐT từ "${game.name}" - Khuyên dùng: Quay Mồi`);
+                });
+            }
+            if (mediumGames.length > 0) {
+                const selectedMedium = mediumGames.sort(() => 0.5 - Math.random()).slice(0, 5);
+                selectedMedium.forEach(game => {
+                    messages.push(`Ghi nhận biến động nhẹ tại game "${game.name}" (${game.winRate}%)`);
+                });
+            }
+            const firstMsg = messages[0];
+            const otherMsgs = messages.slice(1).sort(() => 0.5 - Math.random());
+            return [firstMsg, ...otherMsgs];
+        }
+
+        function typeMessage(element, message) { if (typingInterval) clearInterval(typingInterval); let i = 0; element.innerHTML = ''; typingInterval = setInterval(() => { if (i < message.length) { element.textContent += message.charAt(i); i++; } else { clearInterval(typingInterval); } }, 50); }
+        function showNextTerminalMessage() { 
+            const messageEl = document.getElementById('terminal-message'); 
+            if (!messageEl || terminalMessages.length === 0) return;
+            let randomIndex;
+            do { randomIndex = Math.floor(Math.random() * terminalMessages.length); } while (randomIndex === lastMessageIndex && terminalMessages.length > 1);
+            lastMessageIndex = randomIndex;
+            typeMessage(messageEl, terminalMessages[randomIndex]); 
+        }
+
+        let allGames = [];
+        const gameContainer = document.getElementById('game-container');
+        
+        function renderGames(gamesToDisplay) {
+            gameContainer.innerHTML = ''; 
+            if (gamesToDisplay.length > 0) {
+                gamesToDisplay.forEach(game => {
+                    const card = document.createElement('div');
+                    card.className = 'game-card-enhanced';
+                    const colors = getColorScheme(game.winRate);
+                    card.innerHTML = `
+                    <div class="game-card-inner-frame">
+                        <div class="card-image-wrapper">
+                            <img src="${game.image_url}" alt="${game.name}" loading="lazy">
+                        </div>
+                    </div>
+                    <div class="game-card-content">
+                        <div class="game-info"><h4 class="game-name">${game.name}</h4></div>
+                        <div class="status-tag-wrapper"><span class="status-tag ${colors.className}">${colors.tag}</span></div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" style="width: 0%; background: ${colors.gradientColor}; color: ${colors.hexColor};" data-percent="${game.winRate}%"></div>
+                        </div>
+                        <button class="action-button" style="background: ${colors.gradientColor};">${game.winRate}%</button>
+                    </div>`;
+                    
+                    card.onclick = () => {
+                        const params = new URLSearchParams(window.location.search);
+                        const lobbyName = decodeURIComponent(params.get('lobby_name'));
+                        const category = params.get('category') || 'nohu';
+                        let targetPage = '/analysis.html';
+                        if (category === 'banca') { targetPage = '/analysis-fish.html'; }
+                        window.location.href = `${targetPage}?gameName=${encodeURIComponent(game.name)}&imageUrl=${encodeURIComponent(game.image_url)}&winRate=${game.winRate}&lobbyName=${encodeURIComponent(lobbyName)}`;
+                    };
+                    gameContainer.appendChild(card);
+                });
+                setTimeout(() => { document.querySelectorAll('.progress-bar-fill').forEach(bar => { bar.style.width = bar.getAttribute('data-percent'); }); }, 100);
+            } else {
+                gameContainer.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; color: #fff;">Không tìm thấy game.</p>';
+            }
+        }
+        
+        async function fetchUserData() {
+            if (!username) return;
+            try {
+                const res = await fetch(`/api/user-info?username=${username}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (data.success) {
+                    welcomeMessage.textContent = `Chào, ${data.userInfo.username}`;
+                    // SỬA: Lấy token từ token_balance thay vì coins_by_brand
+                    const tokenBalance = data.userInfo.token_balance || 0;
+                    coinDisplay.textContent = `Token: ${tokenBalance}`;
+                } else {
+                    console.error("fetchUserData error:", data.message);
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        document.querySelector('.logout-button').addEventListener('click', () => { 
+            localStorage.clear(); sessionStorage.clear(); window.location.href = '/'; 
+        });
+
+        window.onload = async () => {
+            updateClock(); setInterval(updateClock, 1000);
+            await fetchUserData();
+            if (username) updateVipDisplay(username);
+
+            const params = new URLSearchParams(window.location.search);
+            const lobbyId = params.get('lobby_id');
+            const lobbyName = decodeURIComponent(params.get('lobby_name'));
+            
+            if (!lobbyId) { window.location.href = '/dashboard.html'; return; }
+
+            document.getElementById('lobby-title-display').textContent = lobbyName;
+
+            const response = await fetch(`/api/games-with-rates?lobby_id=${lobbyId}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+                allGames = data.games; 
+                renderGames(allGames);
+                terminalMessages = generateGameMessages(allGames);
+                showNextTerminalMessage();
+                setInterval(showNextTerminalMessage, 5500);
+            } else {
+                gameContainer.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; color: #fff;">Sảnh này chưa có game nào.</p>';
+            }
+
+            const searchInput = document.getElementById('game-search-input');
+            const filterContainer = document.getElementById('filter-container');
+            let currentFilter = 'all';
+            let currentSearchTerm = '';
+
+            function applyFiltersAndSearch() {
+                let filteredGames = [...allGames];
+                if (currentFilter === 'jackpot') filteredGames = filteredGames.filter(game => game.winRate > 85);
+                else if (currentFilter === 'play') filteredGames = filteredGames.filter(game => game.winRate > 60 && game.winRate <= 85);
+                else if (currentFilter === 'wait') filteredGames = filteredGames.filter(game => game.winRate <= 60);
+                
+                if (currentSearchTerm) filteredGames = filteredGames.filter(game => game.name.toLowerCase().includes(currentSearchTerm));
+                renderGames(filteredGames);
+            }
+
+            filterContainer.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    filterContainer.querySelector('.active').classList.remove('active');
+                    e.target.classList.add('active');
+                    currentFilter = e.target.dataset.filter;
+                    applyFiltersAndSearch();
+                }
+            });
+            searchInput.addEventListener('input', (e) => { currentSearchTerm = e.target.value.toLowerCase(); applyFiltersAndSearch(); });
+        };
+
+        function getColorScheme(rate) { 
+            if (rate > 85) return { className: 'tag-jackpot', tag: 'JACKPOT', gradientColor: 'linear-gradient(45deg, #00ff8c, #00b894)', hexColor: '#00ff8c' }; 
+            else if (rate > 60) return { className: 'tag-play', tag: 'CHƠI', gradientColor: 'linear-gradient(45deg, #ffc62b, #ff8e00)', hexColor: '#ffc62b' }; 
+            else return { className: 'tag-wait', tag: 'CHỜ', gradientColor: 'linear-gradient(45deg, #d90429, #ef233c)', hexColor: '#d90429' }; 
+        }
+
+        const overlay = document.querySelector('.video-overlay');
+        if (overlay) { window.addEventListener('mousemove', (e) => { overlay.style.setProperty('--mouse-x', `${e.clientX}px`); overlay.style.setProperty('--mouse-y', `${e.clientY}px`); }); }
+    </script>
+</body>
+</html>

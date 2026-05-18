@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<script>
+(function() {
+    // Đường dẫn muốn chuyển hướng khi phát hiện hành vi xem source
+    const BLOCK_REDIRECT = '/404.html';
+    
+    function redirectToBlock() {
+        if (window.location.pathname !== BLOCK_REDIRECT && window.location.pathname !== '/404') {
+            window.location.href = BLOCK_REDIRECT;
+        }
+    }
+
+    // 1. Chặn chuột phải (context menu)
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        redirectToBlock();
+    });
+
+    // 2. Chặn các phím tắt xem source / mở devtools
+    document.addEventListener('keydown', function(e) {
+        // F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+        // Ctrl+U, Ctrl+S, Ctrl+C, Ctrl+I, Ctrl+Shift+I
+        if (e.ctrlKey) {
+            const key = e.key.toLowerCase();
+            if (key === 'u' || key === 's' || key === 'c' || key === 'i') {
+                e.preventDefault();
+                redirectToBlock();
+            }
+        }
+        // Ctrl+Shift+I (cũng là tổ hợp mở devtools)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+    });
+
+    // 3. Phát hiện DevTools đang mở (qua kỹ thuật `debugger` + đo thời gian)
+    // Phương pháp này sẽ redirect nếu DevTools được mở sau khi trang đã tải
+    (function detectDevTools() {
+        let count = 0;
+        setInterval(function() {
+            const before = Date.now();
+            debugger;
+            const after = Date.now();
+            if (after - before > 100) {   // Nếu debugger bị pause -> DevTools đang mở
+                redirectToBlock();
+            }
+            // Dừng sau 10 lần để tránh ảnh hưởng hiệu suất quá nhiều
+            if (++count > 20) clearInterval(this);
+        }, 1500);
+    })();
+
+    // 4. Kỹ thuật ẩn nội dung nếu DevTools mở ngay từ đầu (dùng Object.defineProperty)
+    try {
+        const x = new Image();
+        Object.defineProperty(x, 'id', {
+            get: function() {
+                redirectToBlock();
+                return '';
+            }
+        });
+        setInterval(function() {
+            console.log(x);
+            console.clear();
+        }, 1000);
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IronxSlot - Bắn Cá</title>
+    <link rel="icon" type="image/png" href="/assets/images/icon-nohu.png">
+    
+    <!-- CSS Chung -->
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/user.css"> 
+    <link rel="stylesheet" href="/css/analysis.css">
+    <link rel="stylesheet" href="/css/analysis-slot.css">
+    <link rel="stylesheet" href="/css/analysis-soccer.css">
+    <link rel="stylesheet" href="/css/analysis-pilot.css">
+    <link rel="manifest" href="/manifest.json">
+</head>
+<body class="analysis-page">
+    <link rel="stylesheet" href="/css/analysis-fish.css">
+    <style>
+        .analysis-page-header { justify-content: space-between; gap: 10px; }
+        .analysis-page-header .header-center { width: auto; flex: 1; }
+        .user-info-box { white-space: nowrap; font-size: 0.9em; }
+        @media (max-width: 480px) {
+            .analysis-page-header { flex-wrap: wrap; justify-content: center; }
+            .back-button-user { order: 1; width: 50%; }
+            .user-info-box { order: 2; width: 45%; text-align: right; }
+            .header-center { order: 3; width: 100%; margin-top: 10px; }
+        }
+    </style>
+    <div id="page-background"></div>
+    <div id="space-dust-overlay"></div>
+    <div id="background-effects"></div>
+    <div id="grid-overlay"></div>
+    <div class="video-overlay"></div>
+    <div class="shooting-stars">
+        <span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span>
+    </div>
+
+    <header class="header games-header fadeIn">
+        <div class="header-left">
+            <a href="javascript:history.back()" class="back-button-user">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+                </svg>
+                Quay Lại
+            </a>
+        </div>
+        <div class="header-center">
+            <div class="user-status-row">
+                <div id="vip-badge-placeholder">
+                    <span class="vip-status-badge badge-normal">LOADING...</span>
+                </div>
+            </div>
+            <div class="vip-container" id="vip-progress-ui" style="display:none;">
+                <div class="vip-progress-track">
+                    <div class="vip-progress-fill" id="vip-fill-bar" style="width: 0%;"></div>
+                </div>
+                <div class="vip-text">
+                    <span id="vip-current-money">0</span>
+                    <span id="vip-target-money">3tr (VIP)</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="header-right-content">
+                <span id="coin-display">Token: ...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="analysis-main">
+        <div class="analysis-frame">
+            <div class="analysis-frame-inner">
+                <div class="particle-burst"></div>
+                <div id="frame-wide-effects"><div id="particle-field"></div></div>
+                <div id="frame-wide-lightning"></div>
+
+                <div class="analysis-content">
+                    <div class="analysis-title-module">
+                        <div class="scanline"></div>
+                        <h2 id="module-game-name">Đang tải tên game...</h2>
+                    </div>
+
+                    <div class="analysis-top-visuals">
+                        <div class="robot-container">
+                            <img id="robot-image" src="/assets/images/robot-bg.png" alt="Analyzing...">
+                        </div>
+                        <div class="scanner-effects-container">
+                            <div class="robot-to-game-scanner scanner-1"></div>
+                            <div class="robot-to-game-scanner scanner-2"></div>
+                            <div class="robot-to-game-scanner scanner-3"></div>
+                        </div>
+                        <div class="main-game-display">
+                            <div class="scan-impact-ripple"></div>
+                            <div class="glitch-wrapper">
+                                <img id="panel-game-image" src="" alt="Game">
+                                <div class="glitch-layer"></div>
+                                <div class="glitch-layer"></div>
+                            </div>
+                        </div>
+                        <div class="progress-frame-container">
+                            <img src="/assets/images/progress-frame.png" class="progress-frame-img" alt="Progress Frame">
+                            <span id="progress-value" class="progress-frame-value">0%</span>
+                        </div>
+                    </div>
+
+                    <div id="game-name-display-bottom"></div>
+                    
+                    <div class="gif-container">
+                        <div class="gif-frame">
+                            <div class="gif-frame-inner">
+                                <img src="/assets/images/fish-bonus.gif" alt="Fish Bonus" onerror="this.src='/assets/images/premium.gif'">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="energy-separator"></div>
+
+                    <div class="analysis-info-panel" id="analysis-info-panel">
+                        <div class="scan-effect-overlay"></div>
+                        <div class="info-boxes-area">
+                            <div id="info-box-1" class="led-info-box"><span>BẮN MỒI CÁ NHỎ</span><small>Chưa có dữ liệu</small></div>
+                            <div id="info-box-2" class="led-info-box"><span>BẮN AUTO CÁ LỚN</span><small>Chưa có dữ liệu</small></div>
+                            <div id="info-box-3" class="led-info-box"><span>BẮN BOSS ĐẠN LỚN</span><small>Chưa có dữ liệu</small></div>
+
+                            <div id="vip-fish-feature-btn" class="slot-vip-btn">
+                                <div class="rgb-glow-border"></div>
+                                <div class="vip-control-inner">
+                                    <div class="vip-header">
+                                        <span class="crown-icon">👑</span>
+                                        <span class="vip-label">VIP SCANNER</span>
+                                    </div>
+                                    <div class="vip-status-display" id="vip-fish-status-text">
+                                        PHÂN TÍCH DIỆT BOSS
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="energy-separator"></div>
+                </div>
+
+                <div class="analysis-footer">
+                    <div id="analysis-progress-container" style="display: none;">
+                        <p class="progress-status-text">Đang phân tích quỹ đạo cá...</p>
+                        <div class="progress-bar-wrapper">
+                            <div id="progress-bar-fill" class="progress-bar-fill"></div>
+                            <span id="progress-bar-text" class="progress-bar-text">0%</span>
+                        </div>
+                    </div>
+                    
+                    <button id="analyze-button" class="btn-primary">HACK (10 TOKEN)</button>
+                    
+                    <button id="end-button" style="display: none;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm-1-5h2v-4h-2v4zm0-6h2V7h-2v2z"/></svg>
+                        DỪNG HACK NGAY
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- MODAL DỪNG HACK -->
+    <div id="custom-confirm-modal">
+        <div class="confirm-box-content">
+            <h3>⚠️ CẢNH BÁO</h3>
+            <p>Bạn có chắc chắn muốn <b>DỪNG HACK</b> và hủy kết quả hiện tại không?</p>
+            <div class="confirm-actions">
+                <button id="confirm-no" class="btn-modal btn-cancel">Hủy bỏ</button>
+                <button id="confirm-yes" class="btn-modal btn-confirm">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL VIP -->
+    <div id="vip-alert-modal" class="custom-modal-overlay">
+        <div class="vip-modal-content">
+            <div class="vip-modal-icon">
+                <span class="lock-body" style="font-size: 3.5em;">🔒</span>
+            </div>
+            <h3 class="vip-modal-title">TÍNH NĂNG VIP</h3>
+            <p class="vip-modal-message">
+                Tính năng này chỉ dành cho thành viên <b>VIP</b>.<br>
+                Vui lòng nạp tích lũy để mở khóa.
+            </p>
+            <button id="close-vip-alert" class="btn-vip-action">ĐÃ HIỂU</button>
+        </div>
+    </div>
+
+    <!-- MODAL KẾT QUẢ VIP -->
+    <div id="vip-fish-result-modal" class="custom-modal-overlay">
+        <div class="vip-modal-content slot-result-content">
+            <span class="close-btn" id="close-vip-fish-result" style="position: absolute; top: 10px; right: 15px; color: #fff;">&times;</span>
+            <div class="slot-result-header">
+                <h3>TỶ LỆ DIỆT BOSS</h3>
+                <div class="bet-recommendation">
+                    MỤC TIÊU: <span style="color: #ffd700;">BOSS RỒNG/VÀNG</span>
+                </div>
+            </div>
+            <div class="slot-win-grid">
+                <div class="win-item normal-bullet">
+                    <span class="win-label">ĐẠN THƯỜNG</span>
+                    <span class="win-percent" id="fish-normal-rate">...%</span>
+                </div>
+                <div class="win-item medium-bullet">
+                    <span class="win-label">ĐẠN TRUNG BÌNH</span>
+                    <span class="win-percent" id="fish-medium-rate">...%</span>
+                </div>
+                <div class="win-item special-bullet">
+                    <span class="win-label">ĐẠN ĐẶC BIỆT</span>
+                    <span class="win-percent" id="fish-special-rate">...%</span>
+                </div>
+            </div>
+            <p style="color: #ccc; font-size: 0.8em; margin-top: 15px; font-style: italic;">
+                *Khuyên dùng Đạn Đặc Biệt để tối ưu sát thương.
+            </p>
+        </div>
+    </div>
+    
+    <script src="/js/global.js"></script>
+    <script src="/js/analysis-fish.js"></script>
+    <script>
+        // === QUAN TRỌNG: CẬP NHẬT TOKEN BẰNG token_balance (NHƯ PILOT & SOCCER) ===
+        (function() {
+            const token = localStorage.getItem('ironx_token');
+            const username = localStorage.getItem('username');
+            if (!username || !token) return;
+            fetch(`/api/user-info?username=${username}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.userInfo.token_balance !== undefined) {
+                    const coinSpan = document.getElementById('coin-display');
+                    if (coinSpan) coinSpan.textContent = `Token: ${data.userInfo.token_balance}`;
+                }
+            })
+            .catch(err => console.error('Lỗi lấy token:', err));
+        })();
+
+        const username = localStorage.getItem('username');
+        if (username) updateVipDisplay(username);
+
+        const overlay = document.querySelector('.video-overlay');
+        if (overlay) {
+            window.addEventListener('mousemove', (e) => {
+                overlay.style.setProperty('--mouse-x', `${e.clientX}px`);
+                overlay.style.setProperty('--mouse-y', `${e.clientY}px`);
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi">
+    <script>
+(function() {
+    // Đường dẫn muốn chuyển hướng khi phát hiện hành vi xem source
+    const BLOCK_REDIRECT = '/404.html';
+    
+    function redirectToBlock() {
+        if (window.location.pathname !== BLOCK_REDIRECT && window.location.pathname !== '/404') {
+            window.location.href = BLOCK_REDIRECT;
+        }
+    }
+
+    // 1. Chặn chuột phải (context menu)
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        redirectToBlock();
+    });
+
+    // 2. Chặn các phím tắt xem source / mở devtools
+    document.addEventListener('keydown', function(e) {
+        // F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+        // Ctrl+U, Ctrl+S, Ctrl+C, Ctrl+I, Ctrl+Shift+I
+        if (e.ctrlKey) {
+            const key = e.key.toLowerCase();
+            if (key === 'u' || key === 's' || key === 'c' || key === 'i') {
+                e.preventDefault();
+                redirectToBlock();
+            }
+        }
+        // Ctrl+Shift+I (cũng là tổ hợp mở devtools)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+    });
+
+    // 3. Phát hiện DevTools đang mở (qua kỹ thuật `debugger` + đo thời gian)
+    // Phương pháp này sẽ redirect nếu DevTools được mở sau khi trang đã tải
+    (function detectDevTools() {
+        let count = 0;
+        setInterval(function() {
+            const before = Date.now();
+            debugger;
+            const after = Date.now();
+            if (after - before > 100) {   // Nếu debugger bị pause -> DevTools đang mở
+                redirectToBlock();
+            }
+            // Dừng sau 10 lần để tránh ảnh hưởng hiệu suất quá nhiều
+            if (++count > 20) clearInterval(this);
+        }, 1500);
+    })();
+
+    // 4. Kỹ thuật ẩn nội dung nếu DevTools mở ngay từ đầu (dùng Object.defineProperty)
+    try {
+        const x = new Image();
+        Object.defineProperty(x, 'id', {
+            get: function() {
+                redirectToBlock();
+                return '';
+            }
+        });
+        setInterval(function() {
+            console.log(x);
+            console.clear();
+        }, 1000);
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>IronxSlot - Phân Tích Nổ Hũ</title>
+    <link rel="icon" type="image/png" href="/assets/images/icon-nohu.png">
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/user.css">
+    <link rel="stylesheet" href="/css/analysis.css">
+    <link rel="stylesheet" href="/css/analysis-slot.css">
+    <link rel="manifest" href="/manifest.json">
+    <style>
+        .slot-game-image-box img {
+            max-width: 200px;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(217,4,41,0.5);
+        }
+        .analysis-page-header .header-center { width: auto; }
+        .user-info-box { white-space: nowrap; }
+    </style>
+</head>
+<body class="analysis-page">
+    <div id="page-background"></div>
+    <div id="space-dust-overlay"></div>
+    <div id="background-effects"></div>
+    <div id="grid-overlay"></div>
+    <div class="video-overlay"></div>
+    <div class="shooting-stars">
+        <span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span>
+    </div>
+
+    <header class="header games-header fadeIn">
+        <div class="header-left">
+            <a href="javascript:history.back()" class="back-button-user">← Quay Lại</a>
+        </div>
+        <div class="header-center">
+            <div class="user-status-row">
+                <div id="vip-badge-placeholder">
+                    <span class="vip-status-badge badge-normal">LOADING...</span>
+                </div>
+            </div>
+            <div class="vip-container" id="vip-progress-ui" style="display:none;">
+                <div class="vip-progress-track">
+                    <div class="vip-progress-fill" id="vip-fill-bar"></div>
+                </div>
+                <div class="vip-text">
+                    <span id="vip-current-money">0</span>
+                    <span id="vip-target-money">800K (VIP)</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="header-right-content">
+                <span id="coin-display">Token: ...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="analysis-main">
+        <div class="analysis-frame" id="slot-specific-ui">
+            <div class="analysis-frame-inner">
+                <div class="analysis-content">
+                    <div class="analysis-title-module">
+                        <h2 id="module-game-name">Đang tải game...</h2>
+                    </div>
+                    <div class="slot-dashboard-layout">
+                        <div class="slot-row-top">
+                            <div class="slot-col-left">
+                                <div class="progress-frame-container">
+                                    <img src="/assets/images/progress-frame.png" class="progress-frame-img" alt="Progress Frame">
+                                    <span id="progress-value" class="progress-frame-value">0%</span>
+                                </div>
+                            </div>
+                            <div class="slot-col-center">
+                                <div class="robot-container">
+                                    <img id="robot-image" src="/assets/images/robot-bg.png" alt="Analyzing...">
+                                </div>
+                            </div>
+                            <div class="slot-col-right">
+                                <div class="gif-frame">
+                                    <div class="gif-frame-inner">
+                                        <img src="/assets/images/premium.gif" alt="Premium Tag">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="slot-row-middle">
+                            <div class="slot-game-image-box">
+                                <div class="glitch-wrapper">
+                                    <img id="panel-game-image" src="" alt="Game Image">
+                                </div>
+                            </div>
+                            <div class="slot-scanner-box">
+                                <div class="scanner-lines">
+                                    <div class="scan-line-item s1"></div>
+                                    <div class="scan-line-item s2"></div>
+                                    <div class="scan-line-item s3"></div>
+                                    <div class="scan-text">SCANNING...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="analysis-info-panel" id="analysis-info-panel">
+                        <div class="info-boxes-area">
+                            <div id="info-box-1" class="led-info-box"><span>QUAY MỒI</span><small>Chưa có dữ liệu</small></div>
+                            <div id="info-box-2" class="led-info-box"><span>QUAY AUTO</span><small>Chưa có dữ liệu</small></div>
+                            <div id="info-box-3" class="led-info-box"><span>KHUNG GIỜ VÀNG</span><small>Chưa có dữ liệu</small></div>
+                            <div id="vip-slot-feature-btn" class="slot-vip-btn">
+                                <div class="vip-control-inner">
+                                    <div class="vip-header">
+                                        <span class="crown-icon">👑</span>
+                                        <span class="vip-label">VIP FEATURE</span>
+                                    </div>
+                                    <div class="vip-status-display" id="vip-slot-status-text">
+                                        PHÂN TÍCH MUA FREE SPIN
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="analysis-footer">
+                    <div id="analysis-progress-container" style="display: none;">
+                        <p class="progress-status-text">Đang hội tụ năng lượng...</p>
+                        <div class="progress-bar-wrapper">
+                            <div id="progress-bar-fill" class="progress-bar-fill"></div>
+                            <span id="progress-bar-text" class="progress-bar-text">0%</span>
+                        </div>
+                    </div>
+                    <button id="analyze-button" class="btn-primary">HACK (10 TOKEN)</button>
+                    <button id="end-button" style="display: none;">DỪNG HACK NGAY</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="custom-confirm-modal" style="display: none;">
+        <div class="confirm-box-content">
+            <h3>⚠️ CẢNH BÁO</h3>
+            <p>Bạn có chắc chắn muốn <b>DỪNG HACK</b> và hủy kết quả hiện tại không?</p>
+            <div class="confirm-actions">
+                <button id="confirm-no" class="btn-modal btn-cancel">Hủy bỏ</button>
+                <button id="confirm-yes" class="btn-modal btn-confirm">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="vip-alert-modal" class="custom-modal-overlay" style="display: none;">
+        <div class="vip-modal-content">
+            <div class="vip-modal-icon">🔒</div>
+            <h3 class="vip-modal-title">TÍNH NĂNG VIP</h3>
+            <p class="vip-modal-message">Tính năng <b>Mua Free Spin</b> chỉ dành cho thành viên <b>VIP</b>.<br>Vui lòng nạp tích lũy để mở khóa.</p>
+            <button id="close-vip-alert" class="btn-vip-action">ĐÃ HIỂU</button>
+        </div>
+    </div>
+
+    <div id="vip-result-modal" class="custom-modal-overlay" style="display: none;">
+        <div class="vip-modal-content slot-result-content">
+            <span class="close-btn" id="close-vip-result">×</span>
+            <div class="slot-result-header">
+                <h3>GỢI Ý MUA FEATURE</h3>
+                <div class="bet-recommendation">MỨC CƯỢC: <span id="vip-bet-value">...</span></div>
+            </div>
+            <div class="slot-win-grid">
+                <div class="win-item big-win"><span class="win-label">BIG WIN</span><span class="win-percent" id="vip-big-win">...</span></div>
+                <div class="win-item mega-win"><span class="win-label">MEGA WIN</span><span class="win-percent" id="vip-mega-win">...</span></div>
+                <div class="win-item super-mega-win"><span class="win-label">SUPER MEGA</span><span class="win-percent" id="vip-super-win">...</span></div>
+            </div>
+            <p style="color:#ccc; font-size:0.8em;">*Dữ liệu được giải mã từ máy chủ game.</p>
+        </div>
+    </div>
+
+    <!-- Chỉ gọi file JS bên ngoài, không nhúng code dài dòng -->
+    <script src="/js/global.js"></script>
+    <script src="/js/analysis.js"></script>
+</body>
+</html>

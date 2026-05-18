@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+    <script>
+(function() {
+    // Đường dẫn muốn chuyển hướng khi phát hiện hành vi xem source
+    const BLOCK_REDIRECT = '/404.html';
+    
+    function redirectToBlock() {
+        if (window.location.pathname !== BLOCK_REDIRECT && window.location.pathname !== '/404') {
+            window.location.href = BLOCK_REDIRECT;
+        }
+    }
+
+    // 1. Chặn chuột phải (context menu)
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        redirectToBlock();
+    });
+
+    // 2. Chặn các phím tắt xem source / mở devtools
+    document.addEventListener('keydown', function(e) {
+        // F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+        // Ctrl+U, Ctrl+S, Ctrl+C, Ctrl+I, Ctrl+Shift+I
+        if (e.ctrlKey) {
+            const key = e.key.toLowerCase();
+            if (key === 'u' || key === 's' || key === 'c' || key === 'i') {
+                e.preventDefault();
+                redirectToBlock();
+            }
+        }
+        // Ctrl+Shift+I (cũng là tổ hợp mở devtools)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+    });
+
+    // 3. Phát hiện DevTools đang mở (qua kỹ thuật `debugger` + đo thời gian)
+    // Phương pháp này sẽ redirect nếu DevTools được mở sau khi trang đã tải
+    (function detectDevTools() {
+        let count = 0;
+        setInterval(function() {
+            const before = Date.now();
+            debugger;
+            const after = Date.now();
+            if (after - before > 100) {   // Nếu debugger bị pause -> DevTools đang mở
+                redirectToBlock();
+            }
+            // Dừng sau 10 lần để tránh ảnh hưởng hiệu suất quá nhiều
+            if (++count > 20) clearInterval(this);
+        }, 1500);
+    })();
+
+    // 4. Kỹ thuật ẩn nội dung nếu DevTools mở ngay từ đầu (dùng Object.defineProperty)
+    try {
+        const x = new Image();
+        Object.defineProperty(x, 'id', {
+            get: function() {
+                redirectToBlock();
+                return '';
+            }
+        });
+        setInterval(function() {
+            console.log(x);
+            console.clear();
+        }, 1000);
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IronxSlot - Soccer Striker</title>
+    <link rel="icon" type="image/png" href="/assets/images/icon-nohu.png">
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/user.css">
+    <link rel="stylesheet" href="/css/analysis.css">
+    <link rel="stylesheet" href="/css/analysis-soccer.css">
+    <link rel="manifest" href="/manifest.json">
+</head>
+<body class="analysis-page">
+    <div id="page-background"></div>
+    <div id="space-dust-overlay"></div>
+    <div id="background-effects"></div>
+    <div id="grid-overlay"></div>
+    <div class="video-overlay"></div>
+    <div class="shooting-stars">
+        <span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span>
+    </div>
+
+    <header class="header games-header fadeIn">
+        <div class="header-left">
+            <a href="javascript:history.back()" class="back-button-user">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+                </svg>
+                Quay Lại
+            </a>
+        </div>
+        <div class="header-center">
+            <div class="user-status-row">
+                <div id="vip-badge-placeholder"><span class="vip-status-badge badge-normal">LOADING...</span></div>
+            </div>
+            <div class="vip-container" id="vip-progress-ui" style="display:none;">
+                <div class="vip-progress-track"><div class="vip-progress-fill" id="vip-fill-bar"></div></div>
+                <div class="vip-text"><span id="vip-current-money">0</span><span id="vip-target-money">3tr (VIP)</span></div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="header-right-content">
+                <span id="coin-display">Token: ...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="analysis-main">
+        <div class="analysis-frame">
+            <div class="analysis-frame-inner">
+                <div class="particle-burst"></div>
+                <div id="frame-wide-effects"><div id="particle-field"></div></div>
+                <div id="frame-wide-lightning"></div>
+
+                <div class="analysis-content">
+                    <div class="analysis-title-module">
+                        <div class="scanline"></div>
+                        <h2 id="module-game-name">SOCCER STRIKER</h2>
+                    </div>
+
+                    <div class="analysis-top-visuals">
+                        <div class="robot-container"><img id="robot-image" src="/assets/images/robot-bg.png" alt="Analyzing..."></div>
+                        <div class="scanner-effects-container">
+                            <div class="robot-to-game-scanner scanner-1"></div>
+                            <div class="robot-to-game-scanner scanner-2"></div>
+                            <div class="robot-to-game-scanner scanner-3"></div>
+                        </div>
+                        <div class="main-game-display">
+                            <div class="scan-impact-ripple"></div>
+                            <div class="glitch-wrapper">
+                                <img id="panel-game-image" src="/assets/images/soccer-striker.jpg" alt="Soccer Striker">
+                                <div class="glitch-layer" style="background-image: url('/assets/images/soccer-striker.jpg');"></div>
+                                <div class="glitch-layer" style="background-image: url('/assets/images/soccer-striker.jpg');"></div>
+                            </div>
+                        </div>
+                        <div class="progress-frame-container">
+                            <img src="/assets/images/progress-frame.png" class="progress-frame-img" alt="Progress Frame">
+                            <span id="progress-value" class="progress-frame-value">0%</span>
+                        </div>
+                    </div>
+
+                    <div id="game-name-display-bottom"><span class="scrolling-text">SOCCER STRIKER</span></div>
+
+                    <div class="energy-separator"></div>
+
+                    <div class="soccer-content-wrapper">
+                        <div class="league-buttons-container">
+                            <div class="led-button league-amateur">AMATEUR</div>
+                            <div class="led-button league-club">CLUB</div>
+                            <div class="led-button league-premier">PREMIER</div>
+                        </div>
+                        <div class="analysis-results-container">
+                            <div class="results-header">KẾT QUẢ DỰ ĐOÁN 9 LƯỢT SÚT</div>
+                            <div class="analysis-results-grid" id="analysis-results-grid"><p class="placeholder-text">Nhấn "HACK" để nhận kết quả</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analysis-footer">
+                    <div id="analysis-progress-container" style="display: none;">
+                        <p class="progress-status-text">Đang hội tụ năng lượng...</p>
+                        <div class="progress-bar-wrapper">
+                            <div id="progress-bar-fill" class="progress-bar-fill"></div>
+                            <span id="progress-bar-text" class="progress-bar-text">0%</span>
+                        </div>
+                    </div>
+                    <button id="analyze-button" class="btn-primary">HACK (10 TOKEN)</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modals -->
+    <div id="vip-alert-modal" class="custom-modal-overlay">
+        <div class="vip-modal-content">
+            <div class="vip-modal-icon"><span class="lock-body" style="font-size: 3.5em;">🔒</span></div>
+            <h3 class="vip-modal-title">TÍNH NĂNG VIP</h3>
+            <p class="vip-modal-message">Giải đấu này dành riêng cho thành viên <b>VIP</b>.<br>Vui lòng nạp tích lũy để mở khóa.</p>
+            <button id="close-vip-modal" class="btn-vip-action">ĐÃ HIỂU</button>
+        </div>
+    </div>
+    <div id="league-alert-modal" class="custom-modal-overlay">
+        <div class="vip-modal-content">
+            <div class="vip-modal-icon"><span class="lock-body" style="font-size: 3em;">⚠️</span></div>
+            <h3 class="vip-modal-title" style="color: #ff4757;">THIẾU THÔNG TIN</h3>
+            <p class="vip-modal-message">Bạn chưa chọn mục tiêu phân tích.<br>Vui lòng chọn <b>GIẢI ĐẤU</b> trước khi bấm Hack!</p>
+            <button id="close-league-modal" class="btn-vip-action">ĐÃ RÕ</button>
+        </div>
+    </div>
+
+    <script src="/js/global.js"></script>
+    <script src="/js/analysis-soccer.js"></script>
+    <script>
+        const username = localStorage.getItem('username');
+        if (username) updateVipDisplay(username);
+        const overlay = document.querySelector('.video-overlay');
+        if (overlay) {
+            window.addEventListener('mousemove', (e) => {
+                const { clientX, clientY } = e;
+                overlay.style.setProperty('--mouse-x', `${clientX}px`);
+                overlay.style.setProperty('--mouse-y', `${clientY}px`);
+            });
+        }
+    </script>
+</body>
+</html>

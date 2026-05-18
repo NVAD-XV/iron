@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="vi">
+    <script>
+(function() {
+    // Đường dẫn muốn chuyển hướng khi phát hiện hành vi xem source
+    const BLOCK_REDIRECT = '/404.html';
+    
+    function redirectToBlock() {
+        if (window.location.pathname !== BLOCK_REDIRECT && window.location.pathname !== '/404') {
+            window.location.href = BLOCK_REDIRECT;
+        }
+    }
+
+    // 1. Chặn chuột phải (context menu)
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        redirectToBlock();
+    });
+
+    // 2. Chặn các phím tắt xem source / mở devtools
+    document.addEventListener('keydown', function(e) {
+        // F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+        // Ctrl+U, Ctrl+S, Ctrl+C, Ctrl+I, Ctrl+Shift+I
+        if (e.ctrlKey) {
+            const key = e.key.toLowerCase();
+            if (key === 'u' || key === 's' || key === 'c' || key === 'i') {
+                e.preventDefault();
+                redirectToBlock();
+            }
+        }
+        // Ctrl+Shift+I (cũng là tổ hợp mở devtools)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+    });
+
+    // 3. Phát hiện DevTools đang mở (qua kỹ thuật `debugger` + đo thời gian)
+    // Phương pháp này sẽ redirect nếu DevTools được mở sau khi trang đã tải
+    (function detectDevTools() {
+        let count = 0;
+        setInterval(function() {
+            const before = Date.now();
+            debugger;
+            const after = Date.now();
+            if (after - before > 100) {   // Nếu debugger bị pause -> DevTools đang mở
+                redirectToBlock();
+            }
+            // Dừng sau 10 lần để tránh ảnh hưởng hiệu suất quá nhiều
+            if (++count > 20) clearInterval(this);
+        }, 1500);
+    })();
+
+    // 4. Kỹ thuật ẩn nội dung nếu DevTools mở ngay từ đầu (dùng Object.defineProperty)
+    try {
+        const x = new Image();
+        Object.defineProperty(x, 'id', {
+            get: function() {
+                redirectToBlock();
+                return '';
+            }
+        });
+        setInterval(function() {
+            console.log(x);
+            console.clear();
+        }, 1000);
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Dự Đoán | IronxSlot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;900&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background:#050505; font-family:'Poppins','Share Tech Mono',monospace; color:#f0f0f0; overflow-x:hidden; }
+        #bg-grid, #bg-radial { position:fixed; inset:0; z-index:0; pointer-events:none; }
+        #bg-grid { background-image:linear-gradient(rgba(217,4,41,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(217,4,41,0.07) 1px,transparent 1px); background-size:32px 32px; animation:grid-shift 8s linear infinite; }
+        #bg-radial { background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(217,4,41,0.12),transparent 70%); }
+        @keyframes grid-shift { 0%,100%{opacity:.5;transform:translate(0,0)} 50%{opacity:.9;transform:translate(2px,-1px)} }
+        #matrixCanvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:1; opacity:0.2; pointer-events:none; }
+        .shooting-stars { position:fixed; top:0; left:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+        .shooting-stars .star { position:absolute; width:2px; height:2px; background:white; opacity:0; box-shadow:0 0 8px #fff; animation:shoot 3s linear infinite; }
+        @keyframes shoot { 0%{transform:translate(0,0) scale(1);opacity:1;} 70%{opacity:1;} 100%{transform:translate(calc(-100vw - 100px),80vh) scale(0.2);opacity:0;} }
+        .star:nth-child(1){top:20%;left:85%;animation-delay:0s}
+        .main-container { position:relative; z-index:10; max-width:1400px; margin:0 auto; padding:20px; }
+        .result-header { background:rgba(8,0,0,0.8); backdrop-filter:blur(12px); border:1px solid rgba(217,4,41,0.25); border-radius:12px; padding:12px 20px; margin-bottom:20px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center; }
+        .user-panel-cyber { display:flex; align-items:center; gap:12px; background:rgba(0,0,0,0.6); padding:5px 12px; border-radius:30px; border:1px solid #d90429; }
+        .token-badge { background:#000; padding:2px 10px; border-radius:20px; font-family:monospace; font-weight:bold; color:#00ff8c; border:1px solid #00ff8c; }
+        .back-button { background:rgba(217,4,41,0.12); border:1px solid rgba(217,4,41,0.4); color:#ff6b6b; padding:6px 14px; border-radius:8px; text-decoration:none; transition:0.2s; cursor:pointer; display:inline-block; }
+        .back-button:hover { background:rgba(217,4,41,0.25); color:#fff; }
+        .prediction-box { background:rgba(0,0,0,0.6); border:2px solid #ffd700; border-radius:20px; padding:20px; margin-bottom:20px; text-align:center; }
+        .prediction-value { font-size:3rem; font-weight:bold; font-family:'Orbitron'; color:#ffd700; text-shadow:0 0 10px #ffd700; margin:10px 0; letter-spacing:4px; }
+        .prediction-value img { max-width:120px; height:auto; display:inline-block; vertical-align:middle; }
+        .prediction-result { margin-top:10px; font-size:1rem; font-weight:bold; }
+        .correct { color:#00ff8c; }
+        .wrong { color:#ff6b6b; }
+        .history-board { background:rgba(15,0,0,0.75); border:1px solid rgba(217,4,41,0.35); border-radius:16px; padding:15px; margin-bottom:20px; overflow-x:auto; }
+        .history-row { display:flex; gap:8px; margin:5px 0; flex-wrap:wrap; justify-content:flex-start; }
+        .result-cell { width:55px; height:55px; display:flex; align-items:center; justify-content:center; border-radius:8px; font-weight:bold; font-size:1.2rem; font-family:'Orbitron'; flex-shrink:0; background:#1a1a1a; }
+        .result-cell img { max-width:45px; max-height:45px; border-radius:4px; }
+        /* Màu sắc cho Tài Xỉu và Chẵn Lẻ (vẫn giữ) */
+        .banker, .tai { background:#a40606; color:white; }
+        .player, .xiu { background:#0f4c5c; color:white; }
+        .tie { background:#2e7d32; color:white; }
+        .chan { background:#9b59b6; color:white; }
+        .le { background:#e67e22; color:white; }
+        .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; margin-bottom:20px; }
+        .stat-card { background:rgba(0,0,0,0.6); border:1px solid #d90429; border-radius:12px; padding:12px; text-align:center; }
+        .stat-card span { font-size:1.8rem; font-weight:bold; display:block; margin-top:5px; }
+        .toast-msg { position:fixed; bottom:20px; right:20px; background:#0e0000; border-left:4px solid #ffd700; padding:10px 20px; border-radius:8px; font-size:0.9rem; z-index:1000; animation:fadeInOut 3s ease forwards; pointer-events:none; }
+        .toast-msg.correct { border-left-color:#00ff8c; }
+        .toast-msg.wrong { border-left-color:#ff6b6b; }
+        @keyframes fadeInOut { 0%{opacity:0;transform:translateX(50px);} 10%{opacity:1;transform:translateX(0);} 90%{opacity:1;} 100%{opacity:0;transform:translateX(50px);} }
+        @media (max-width:700px){ .result-cell{width:40px;height:40px;} .result-cell img{max-width:35px;max-height:35px;} .prediction-value img{max-width:80px;} }
+    </style>
+</head>
+<body>
+    <div id="bg-grid"></div><div id="bg-radial"></div>
+    <canvas id="matrixCanvas"></canvas>
+    <div class="shooting-stars"><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span></div>
+    <div class="main-container">
+        <div class="result-header">
+            <div><span class="back-button" id="backButton">← Quay lại</span></div>
+            <h2 style="font-family:'Orbitron';" id="roomTitle">Đang tải...</h2>
+            <div id="authSection"></div>
+        </div>
+        <div class="prediction-box">
+            <div>🎯 DỰ ĐOÁN VÁN TIẾP THEO</div>
+            <div class="prediction-value" id="nextPrediction">---</div>
+            <div id="predictionResult" class="prediction-result"></div>
+            <div style="font-size:0.8rem; color:#aaa;" id="countdown">Đang tải...</div>
+        </div>
+        <div class="stats" id="statsContainer"></div>
+        <div class="history-board"><div style="margin-bottom:10px;">📜 BẢNG CẦU</div><div id="historyContainer"></div></div>
+    </div>
+    <script>
+        // Matrix effect
+        const canvas=document.getElementById('matrixCanvas');
+        const ctx=canvas.getContext('2d');
+        function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+        window.addEventListener('resize',resize); resize();
+        const chars="01_XY_HACK";
+        const drops=Array(Math.floor(canvas.width/20)).fill(1);
+        function draw(){ ctx.fillStyle="rgba(0,0,0,0.05)"; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.fillStyle="#0F0"; ctx.font="14px monospace"; for(let i=0;i<drops.length;i++){ const t=chars[Math.floor(Math.random()*chars.length)]; ctx.fillText(t,i*20,drops[i]*20); if(drops[i]*20>canvas.height && Math.random()>0.975) drops[i]=0; drops[i]++; } }
+        setInterval(draw,50);
+
+        function getToken(){ return localStorage.getItem('ironx_token'); }
+        function getUsername(){ return localStorage.getItem('username'); }
+        async function updateAuthDisplay(){
+            const token=getToken();
+            if(!token){ document.getElementById('authSection').innerHTML=`<button onclick="location.href='login.html'" class="back-button">Đăng nhập</button>`; return; }
+            try{
+                const res=await fetch(`/api/user-info?username=${getUsername()}`,{ headers:{'Authorization':`Bearer ${token}`} });
+                const data=await res.json();
+                if(data.success && data.userInfo){
+                    document.getElementById('authSection').innerHTML=`<div class="user-panel-cyber"><div>${data.userInfo.username}</div><div class="token-badge">TOKEN: ${data.userInfo.token_balance}</div><button onclick="logout()" class="back-button">THOÁT</button></div>`;
+                } else {
+                    document.getElementById('authSection').innerHTML=`<button onclick="location.href='login.html'" class="back-button">Đăng nhập</button>`;
+                }
+            }catch(e){ console.error(e); }
+        }
+        function logout(){ localStorage.clear(); window.location.href='/'; }
+
+        const urlParams=new URLSearchParams(window.location.search);
+        const gameType = urlParams.get('gameType');
+        const roomId = urlParams.get('roomId');
+        const roomName = decodeURIComponent(urlParams.get('roomName')||'Bàn');
+        document.getElementById('roomTitle').innerHTML = `${gameType==='baccarat'?'BACCARAT':(gameType==='taixiu'?'TÀI XỈU':'CHẴN LẺ')} - ${roomName}`;
+
+        // Nút quay lại
+        const backBtn = document.getElementById('backButton');
+        if(backBtn){
+            backBtn.onclick = () => {
+                if(gameType === 'baccarat') window.location.href = 'baccarat-rooms.html';
+                else if(gameType === 'taixiu') window.location.href = 'taixiu-rooms.html';
+                else if(gameType === 'chanle') window.location.href = 'chanle-rooms.html';
+                else window.history.back();
+            };
+        }
+
+        // Đường dẫn icon cho Baccarat
+        const iconBase = '/assets/bcricon/';
+        const iconMap = {
+            'B': 'B.png',
+            'P': 'P.png',
+            'T': 'T.png'
+        };
+
+        // Cấu hình thời gian theo game
+        let options = {};
+        if(gameType === 'baccarat'){
+            options = { outcomes:['B','P','T'], display:['BANKER','PLAYER','TIE'], colors:['banker','player','tie'], probs:[0.45,0.45,0.10], intervalSec:20, useIcons:true };
+        } else if(gameType === 'taixiu'){
+            options = { outcomes:['T','X'], display:['TÀI','XỈU'], colors:['tai','xiu'], probs:[0.5,0.5], intervalSec:60, useIcons:false };
+        } else if(gameType === 'chanle'){
+            options = { outcomes:['C','L'], display:['CHẴN','LẺ'], colors:['chan','le'], probs:[0.5,0.5], intervalSec:30, useIcons:false };
+        } else { alert('Loại game không hợp lệ'); window.history.back(); }
+
+        const storageKey = `history_${gameType}_${roomId}`;
+        let history = [];
+        const saved = localStorage.getItem(storageKey);
+        if(saved){
+            history = JSON.parse(saved);
+        } else {
+            for(let i=0;i<30;i++){
+                const r=Math.random();
+                let cum=0, chosen=options.outcomes[0];
+                for(let j=0;j<options.probs.length;j++){
+                    cum+=options.probs[j];
+                    if(r<cum){ chosen=options.outcomes[j]; break; }
+                }
+                history.push(chosen);
+            }
+            localStorage.setItem(storageKey, JSON.stringify(history));
+        }
+
+        let stats = {};
+        options.outcomes.forEach(o=>{ stats[o]=history.filter(h=>h===o).length; });
+
+        function updateStatsUI(){
+            const container=document.getElementById('statsContainer');
+            container.innerHTML='';
+            options.outcomes.forEach((o,idx)=>{
+                const displayName = options.display[idx];
+                const count = stats[o];
+                const total = history.length;
+                const percent = total>0 ? ((count/total)*100).toFixed(1) : 0;
+                container.innerHTML+=`<div class="stat-card">🏆 ${displayName}<br><span>${count} (${percent}%)</span></div>`;
+            });
+        }
+
+        function getIconHtml(result){
+            if(options.useIcons && iconMap[result]){
+                return `<img src="${iconBase}${iconMap[result]}" alt="${result}" style="width:100%; max-width:45px; height:auto;">`;
+            }
+            return result;
+        }
+
+        function renderHistory(){
+            const container=document.getElementById('historyContainer');
+            container.innerHTML='';
+            for(let i=0;i<history.length;i+=15){
+                const row=document.createElement('div');
+                row.className='history-row';
+                for(let j=i;j<Math.min(i+15,history.length);j++){
+                    const res=history[j];
+                    const cell=document.createElement('div');
+                    cell.className='result-cell';
+                    if(options.useIcons){
+                        cell.style.background = 'transparent';
+                        cell.style.border = '1px solid #333';
+                        cell.innerHTML = `<img src="${iconBase}${iconMap[res]}" alt="${res}" style="width:100%; max-width:45px; height:auto;">`;
+                    } else {
+                        const idx = options.outcomes.indexOf(res);
+                        const cls = options.colors[idx];
+                        cell.className = `result-cell ${cls}`;
+                        // Hiển thị chữ cho Tài Xỉu / Chẵn Lẻ
+                        if(gameType==='taixiu') cell.innerText = res==='T'?'T':'X';
+                        else if(gameType==='chanle') cell.innerText = res==='C'?'C':'L';
+                        else cell.innerText = res;
+                    }
+                    row.appendChild(cell);
+                }
+                container.appendChild(row);
+            }
+        }
+
+        function getRandomOutcome(probs, outcomes){
+            const r=Math.random();
+            let cum=0;
+            for(let i=0;i<probs.length;i++){
+                cum+=probs[i];
+                if(r<cum) return outcomes[i];
+            }
+            return outcomes[0];
+        }
+
+        // Dự đoán hiện tại
+        let currentPrediction = getRandomOutcome(options.probs, options.outcomes);
+        function updatePredictionDisplay(){
+            const predDiv = document.getElementById('nextPrediction');
+            if(options.useIcons){
+                const icon = iconMap[currentPrediction];
+                predDiv.innerHTML = `<img src="${iconBase}${icon}" alt="${currentPrediction}" style="max-width:120px;">`;
+            } else {
+                predDiv.innerText = options.display[options.outcomes.indexOf(currentPrediction)];
+            }
+        }
+        updatePredictionDisplay();
+
+        let countdownSec = options.intervalSec;
+        const countdownEl = document.getElementById('countdown');
+        const predictionResultDiv = document.getElementById('predictionResult');
+
+        function showToast(isCorrect, predictedDisplay, actualDisplay){
+            let msg = isCorrect ? `✅ Dự đoán ${predictedDisplay} CHÍNH XÁC!` : `❌ Dự đoán ${predictedDisplay} SAI. Kết quả: ${actualDisplay}`;
+            const toast = document.createElement('div');
+            toast.className = `toast-msg ${isCorrect ? 'correct' : 'wrong'}`;
+            toast.innerText = msg;
+            document.body.appendChild(toast);
+            setTimeout(()=>toast.remove(),3000);
+        }
+
+        const interval = setInterval(()=>{
+            countdownSec--;
+            countdownEl.innerText = `Cập nhật sau ${countdownSec}s`;
+            if(countdownSec<=0){
+                countdownSec = options.intervalSec;
+                const actualResult = getRandomOutcome(options.probs, options.outcomes);
+                const isCorrect = (currentPrediction === actualResult);
+                const predIdx = options.outcomes.indexOf(currentPrediction);
+                const actualIdx = options.outcomes.indexOf(actualResult);
+                const predDisplay = options.display[predIdx];
+                const actualDisplay = options.display[actualIdx];
+                predictionResultDiv.innerHTML = isCorrect ? '✨ DỰ ĐOÁN CHÍNH XÁC! ✨' : `❌ DỰ ĐOÁN SAI. Kết quả: ${actualDisplay}`;
+                predictionResultDiv.className = `prediction-result ${isCorrect ? 'correct' : 'wrong'}`;
+                showToast(isCorrect, predDisplay, actualDisplay);
+                // Lưu lịch sử
+                history.push(actualResult);
+                stats[actualResult]++;
+                if(history.length>60) history.shift();
+                localStorage.setItem(storageKey, JSON.stringify(history));
+                updateStatsUI();
+                renderHistory();
+                // Dự đoán mới
+                currentPrediction = getRandomOutcome(options.probs, options.outcomes);
+                updatePredictionDisplay();
+                setTimeout(()=>{
+                    predictionResultDiv.innerHTML = '';
+                    predictionResultDiv.className = 'prediction-result';
+                },3000);
+            }
+        },1000);
+
+        updateStatsUI();
+        renderHistory();
+        updateAuthDisplay();
+    </script>
+</body>
+</html>

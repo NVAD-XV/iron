@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>IronxSlot - Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#d90429;--red2:#a40606;--red-glow:rgba(217,4,41,0.35);--gold:#ffc300;--bg:#050505;--card:rgba(15,0,0,0.75);--border:rgba(217,4,41,0.25);--border2:rgba(255,255,255,0.08);--text:#f0f0f0;--muted:#888;--green:#00c97b;--blue:#378ADD;--purple:#9b59b6;--sidebar-w:220px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow:hidden}
+#bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(217,4,41,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(217,4,41,0.07) 1px,transparent 1px);background-size:32px 32px;animation:grid-shift 8s linear infinite}
+#bg-radial{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(217,4,41,0.12),transparent 70%)}
+@keyframes grid-shift{0%,100%{opacity:.5;transform:translate(0,0)}50%{opacity:.9;transform:translate(2px,-1px)}}
+.shell{display:flex;height:100vh;position:relative;z-index:1}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:rgba(8,0,0,0.92);border-right:1px solid var(--border);display:flex;flex-direction:column;backdrop-filter:blur(12px);transition:transform 0.3s ease}
+.logo{padding:22px 20px 18px;font-family:'Poppins',sans-serif;font-size:18px;font-weight:700;color:#fff;letter-spacing:1px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--red2),var(--red));display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;box-shadow:0 0 12px var(--red-glow)}
+.logo span{color:var(--red)}
+.nav-label{font-size:10px;color:var(--muted);letter-spacing:2px;padding:16px 20px 6px;text-transform:uppercase}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:13px;color:rgba(255,255,255,0.6);cursor:pointer;border-left:3px solid transparent;transition:all .2s;text-decoration:none}
+.nav a:hover{color:#fff;background:rgba(217,4,41,0.08);border-left-color:rgba(217,4,41,0.4)}
+.nav a.active{color:#fff;background:rgba(217,4,41,0.15);border-left-color:var(--red)}
+.nav a.apk-link:hover{background:rgba(55,138,221,0.08);border-left-color:rgba(55,138,221,0.4)}
+.nav a.apk-link.active{background:rgba(55,138,221,0.15);border-left-color:var(--blue);color:#fff}
+.nav a .ico{font-size:15px;width:20px;text-align:center}
+.nav a .badge-cnt{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:20px}
+.nav a .badge-cnt.blue{background:var(--blue)}
+.sidebar-footer{margin-top:auto;padding:16px 20px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)}
+.sidebar-footer strong{display:block;color:var(--red);font-size:12px}
+.btn-logout{width:100%;margin-top:10px;padding:7px;border-radius:6px;background:rgba(217,4,41,0.12);border:1px solid var(--border);color:#ff6b6b;font-size:11px;cursor:pointer;transition:all .2s}
+.btn-logout:hover{background:rgba(217,4,41,0.25)}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:rgba(8,0,0,0.8);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);flex-shrink:0}
+.topbar-left h1{font-size:15px;font-weight:700;color:#fff}
+.topbar-left p{font-size:11px;color:var(--muted);margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:12px}
+#live-time{font-size:11px;color:var(--muted);background:rgba(255,255,255,0.04);padding:5px 12px;border-radius:6px;border:1px solid var(--border2)}
+.admin-badge{display:flex;align-items:center;gap:8px;background:rgba(217,4,41,0.12);border:1px solid var(--border);padding:6px 14px;border-radius:8px;font-size:12px}
+.admin-dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 6px var(--red);animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.content{flex:1;overflow-y:auto;padding:20px 24px}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:rgba(217,4,41,0.4);border-radius:4px}
+/* Tab content */
+.tab-content{display:none}
+.tab-content.active{display:block}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;backdrop-filter:blur(8px);position:relative;overflow:hidden}
+.stat-card:hover{border-color:rgba(217,4,41,0.5)}
+.stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--clr,var(--red)),transparent);opacity:.7}
+.stat-card.blue::after{--clr:var(--blue)}.stat-card.green::after{--clr:var(--green)}.stat-card.gold::after{--clr:var(--gold)}.stat-card.purple::after{--clr:var(--purple)}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.stat-val{font-family:'Poppins',sans-serif;font-size:24px;font-weight:700;color:#fff}
+.stat-val.red{color:var(--red);text-shadow:0 0 12px var(--red-glow)}.stat-val.blue{color:var(--blue)}.stat-val.green{color:var(--green)}.stat-val.gold{color:var(--gold)}.stat-val.purple{color:var(--purple)}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.search-wrap{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border2);border-radius:8px;padding:7px 12px;flex:1;max-width:320px}
+.search-wrap input{background:transparent;border:none;outline:none;color:#fff;font-size:12px;width:100%}
+select.sel{background:rgba(255,255,255,0.04);border:1px solid var(--border2);border-radius:8px;padding:7px 12px;color:#fff;font-size:12px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:rgba(255,255,255,0.05);color:#fff;transition:all .2s}
+.btn.primary{background:linear-gradient(90deg,var(--red2),var(--red));border-color:transparent;box-shadow:0 0 14px rgba(217,4,41,0.3)}
+.btn.blue-btn{background:rgba(55,138,221,0.2);border-color:rgba(55,138,221,0.4);color:var(--blue)}
+.btn.blue-btn:hover{background:rgba(55,138,221,0.35)}
+.btn.excel{background:rgba(0,120,50,0.25);border-color:rgba(0,200,80,0.3);color:#00c97b}
+.btn.sm{padding:4px 10px;font-size:11px}
+.btn.danger{background:rgba(217,4,41,0.15);border-color:rgba(217,4,41,0.35);color:#ff6b6b}
+.btn.warn{background:rgba(255,195,0,0.12);border-color:rgba(255,195,0,0.3);color:var(--gold)}
+.btn.success{background:rgba(0,201,123,0.15);border-color:rgba(0,201,123,0.3);color:var(--green)}
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.table-card.blue-table{border-color:rgba(55,138,221,0.25)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1050px}
+thead{background:rgba(217,4,41,0.08)}
+.blue-table thead{background:rgba(55,138,221,0.08)}
+th{padding:10px 14px;text-align:left;font-size:10px;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px}
+tr:hover td{background:rgba(217,4,41,0.05)}
+.blue-table tr:hover td{background:rgba(55,138,221,0.05)}
+.user-cell{display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--red2),var(--red));display:flex;align-items:center;justify-content:center;font-weight:700}
+.avatar.blue{background:linear-gradient(135deg,#1a5fa8,var(--blue))}
+.user-name{font-weight:500;color:#fff}
+.user-id{font-size:10px;color:var(--muted)}
+.badge{display:inline-flex;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700}
+.badge.active{background:rgba(0,201,123,0.15);color:var(--green);border:1px solid rgba(0,201,123,0.3)}
+.badge.banned{background:rgba(217,4,41,0.15);color:#ff6b6b;border:1px solid rgba(217,4,41,0.3)}
+.badge.vip{background:rgba(255,195,0,0.15);color:var(--gold)}
+.badge.admin-r{background:rgba(217,4,41,0.2);color:#ff9a9a}
+.badge.pending{background:rgba(255,195,0,0.12);color:var(--gold);border:1px solid rgba(255,195,0,0.3)}
+.coin-val{color:var(--gold);font-weight:500}
+.token-val{color:var(--blue);font-weight:500}
+.actions{display:flex;gap:5px}
+.ip-addr{font-family:monospace;font-size:11px;color:#aaa}
+.table-footer{padding:10px 16px;display:flex;justify-content:space-between;border-top:1px solid var(--border);font-size:11px}
+.pagination{display:flex;gap:6px}
+.pg-btn{padding:4px 10px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer}
+.pg-btn.active{background:rgba(217,4,41,0.2);border-color:var(--border);color:#fff}
+.pg-btn.blue{padding:4px 10px;border-radius:6px;border:1px solid rgba(55,138,221,0.3);background:transparent;color:var(--muted);cursor:pointer}
+.pg-btn.blue.active{background:rgba(55,138,221,0.2);border-color:rgba(55,138,221,0.5);color:#fff}
+.toast{position:fixed;bottom:24px;right:24px;z-index:999;padding:12px 20px;border-radius:10px;font-size:13px;transform:translateY(80px);opacity:0;transition:all .3s}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok{background:#0d2e1c;color:var(--green);border-color:rgba(0,201,123,0.3)}
+.toast.err{background:#2e0808;color:#ff6b6b}
+.modal-overlay{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#0e0000;border:2px solid var(--border);border-radius:20px;padding:24px;width:90%;max-width:540px;max-height:90vh;overflow-y:auto}
+.modal.blue-modal{background:#000e1a;border-color:rgba(55,138,221,0.4)}
+.modal-header{display:flex;justify-content:space-between;margin-bottom:20px}
+.modal-header h2{font-size:18px;font-weight:700;color:#fff}
+.modal-close{background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer}
+.form-group{margin-bottom:14px}
+.form-group label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+.form-group input,.form-group select{width:100%;padding:10px 12px;background:rgba(255,255,255,0.04);border:1px solid var(--border2);border-radius:8px;color:#fff;font-size:13px;outline:none;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus{border-color:rgba(217,4,41,0.5)}
+.form-group input.blue:focus,.form-group select.blue:focus{border-color:rgba(55,138,221,0.5)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.section-divider{margin:16px 0;border-color:var(--border)}
+.modal-footer{display:flex;justify-content:flex-end;gap:12px;margin-top:24px}
+.modal-footer .btn{padding:8px 24px}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(217,4,41,0.3);border-top-color:var(--red);border-radius:50%;animation:spin .7s linear infinite}
+.spinner.blue{border-color:rgba(55,138,221,0.3);border-top-color:var(--blue)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* APK Section specific */
+.apk-section-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding:14px 18px;background:rgba(55,138,221,0.06);border:1px solid rgba(55,138,221,0.2);border-radius:12px}
+.apk-section-header h2{font-size:15px;font-weight:700;color:var(--blue)}
+.apk-section-header p{font-size:11px;color:var(--muted);margin-top:2px}
+.apk-config-bar{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.apk-config-bar label{font-size:11px;color:var(--muted);white-space:nowrap}
+.apk-config-bar input{background:rgba(55,138,221,0.06);border:1px solid rgba(55,138,221,0.25);border-radius:8px;padding:7px 12px;color:#fff;font-size:12px;outline:none;flex:1;min-width:200px}
+.apk-config-bar input:focus{border-color:rgba(55,138,221,0.55)}
+.apk-login-panel{background:rgba(55,138,221,0.05);border:1px solid rgba(55,138,221,0.2);border-radius:14px;padding:28px;text-align:center;max-width:400px;margin:40px auto}
+.apk-login-panel h3{color:var(--blue);margin-bottom:6px;font-size:18px}
+.apk-login-panel p{color:var(--muted);font-size:12px;margin-bottom:24px}
+.apk-login-panel .form-group input{border-color:rgba(55,138,221,0.25)}
+.apk-login-panel .form-group input:focus{border-color:rgba(55,138,221,0.55)}
+.apk-status-dot{width:8px;height:8px;border-radius:50%;background:rgba(55,138,221,0.4);display:inline-block;margin-right:6px}
+.apk-status-dot.connected{background:var(--blue);box-shadow:0 0 6px rgba(55,138,221,0.6);animation:blink 2s infinite}
+.perm-badge-0{background:rgba(255,195,0,0.12);color:var(--gold);border:1px solid rgba(255,195,0,0.3);display:inline-flex;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700}
+.perm-badge-1{background:rgba(0,201,123,0.15);color:var(--green);border:1px solid rgba(0,201,123,0.3);display:inline-flex;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700}
+.perm-badge-2{background:rgba(217,4,41,0.15);color:#ff6b6b;border:1px solid rgba(217,4,41,0.3);display:inline-flex;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700}
+
+select option, select optgroup, select { background-color: #050505 !important; color: #f0f0f0 !important; }
+select:focus, select:active { background-color: #050505; }
+
+@media (max-width: 768px) {
+  .shell { flex-direction: column; }
+  .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0 12px; border-right: none; border-bottom: 1px solid var(--border); gap: 8px; }
+  .logo { padding: 12px 0; border-bottom: none; flex-shrink: 0; }
+  .nav-label { display: none; }
+  .nav { display: flex; flex: 1; justify-content: flex-start; gap: 4px; overflow-x: auto; padding: 6px 0; }
+  .nav a { padding: 6px 12px; border-left: none; border-bottom: 2px solid transparent; flex-shrink: 0; }
+  .nav a.active { border-left-color: transparent; border-bottom-color: var(--red); background: transparent; }
+  .nav a.apk-link.active { border-bottom-color: var(--blue); }
+  .sidebar-footer { margin-top: 0; padding: 6px 0; border-top: none; display: flex; align-items: center; gap: 12px; }
+  .sidebar-footer strong { margin-right: auto; }
+  .btn-logout { width: auto; margin-top: 0; }
+  .topbar { flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
+  .stats-grid { grid-template-columns: repeat(2,1fr); gap: 10px; }
+  .stat-card { padding: 12px; }
+  .stat-val { font-size: 20px; }
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .search-wrap { max-width: none; }
+  .btn { justify-content: center; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 900px; }
+  .modal { width: 95%; padding: 16px; }
+  .form-row { grid-template-columns: 1fr; gap: 8px; }
+  .table-footer { flex-direction: column; align-items: center; gap: 8px; }
+  .pagination { flex-wrap: wrap; justify-content: center; }
+  .actions { flex-wrap: wrap; justify-content: center; }
+  .ip-addr { font-size: 9px; }
+  .user-cell .avatar { width: 28px; height: 28px; font-size: 12px; }
+  .user-name { font-size: 11px; }
+  .user-id { font-size: 9px; }
+  .badge { font-size: 9px; padding: 2px 8px; }
+  .coin-val, .token-val { font-size: 11px; }
+  .btn.sm { padding: 3px 8px; font-size: 10px; }
+  .apk-config-bar { flex-direction: column; align-items: stretch; }
+}
+@media (max-width: 480px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .topbar-left h1 { font-size: 13px; }
+  .topbar-left p { font-size: 9px; }
+  .admin-badge { padding: 4px 10px; font-size: 10px; }
+  #live-time { font-size: 9px; padding: 4px 8px; }
+  .stat-val { font-size: 18px; }
+  .sidebar .logo { font-size: 14px; }
+  .logo-icon { width: 28px; height: 28px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div id="bg-grid"></div>
+<div id="bg-radial"></div>
+
+<div class="shell">
+  <div class="sidebar">
+    <div class="logo"><div class="logo-icon">⚡</div> Ironx<span>Admin</span></div>
+    <div class="nav-label">Quản lý</div>
+    <div class="nav">
+      <a data-tab="users" class="active"><span class="ico">👥</span> Người dùng <span class="badge-cnt" id="nav-cnt">0</span></a>
+      <a data-tab="apk-users" class="apk-link"><span class="ico">📱</span> Người dùng APK <span class="badge-cnt blue" id="nav-apk-cnt">0</span></a>
+    </div>
+    <div class="sidebar-footer">
+      <strong id="admin-name">Admin</strong>
+      <button class="btn-logout" onclick="logout()">🚪 Đăng xuất</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left"><h1 id="topbar-title">Quản lý hệ thống</h1><p id="topbar-sub">Quản lý người dùng, thống kê nhanh</p></div>
+      <div class="topbar-right"><div id="live-time"></div><div class="admin-badge"><div class="admin-dot"></div><span>Admin Online</span></div></div>
+    </div>
+
+    <div class="content">
+
+      <!-- ============ TAB USERS (main DB) ============ -->
+      <div id="tab-users" class="tab-content active">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Tổng users</div><div class="stat-val red" id="s-total">—</div><div class="stat-sub" id="s-reg-today">Hôm nay: 0</div></div>
+          <div class="stat-card blue"><div class="stat-label">Đang hoạt động</div><div class="stat-val blue" id="s-active">—</div><div class="stat-sub" id="s-banned">Banned: 0</div></div>
+          <div class="stat-card gold"><div class="stat-label">Tổng Coin</div><div class="stat-val gold" id="s-coins">—</div><div class="stat-sub">Toàn hệ thống</div></div>
+          <div class="stat-card green"><div class="stat-label">Thành viên VIP</div><div class="stat-val green" id="s-vip">—</div><div class="stat-sub" id="s-pending">Pending: 0</div></div>
+        </div>
+        <div class="toolbar">
+          <div class="search-wrap"><input id="search" placeholder="Tìm theo username, email, ID..." oninput="debounceSearch()"></div>
+          <select class="sel" id="f-status" onchange="fetchUsers(1)"><option value="">Tất cả trạng thái</option><option value="active">Hoạt động</option><option value="banned">Bị khóa</option><option value="pending">Chờ duyệt</option></select>
+          <select class="sel" id="f-role" onchange="fetchUsers(1)"><option value="">Tất cả role</option><option value="user">User</option><option value="vip">VIP</option><option value="admin">Admin</option></select>
+          <button class="btn excel" onclick="exportCSV()">⬇ Xuất Excel</button>
+          <button class="btn primary" onclick="openAdd()">+ Thêm user</button>
+        </div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Người dùng</th><th>Email</th><th>Số điện thoại</th><th>💰 Coin</th><th>🏷️ Token</th><th>Nạp tổng</th><th>VIP</th><th>Trạng thái</th><th>🌐 IP</th><th>Ngày ĐK</th><th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="tbl"><tr><td colspan="11"><span class="spinner"></span> Đang tải...</td></tr></tbody>
+            </table>
+          </div>
+          <div class="table-footer"><span id="tbl-info"></span><div class="pagination" id="pagination"></div></div>
+        </div>
+      </div>
+
+      <!-- ============ TAB APK USERS ============ -->
+      <div id="tab-apk-users" class="tab-content">
+
+        <div class="apk-section-header">
+          <div>
+            <h2>📱 Người dùng APK</h2>
+            <p>Kết nối đến server APK — <code style="color:#aaa;font-size:10px">DATA APK</code></p>
+          </div>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+            <span class="apk-status-dot" id="apk-status-dot"></span>
+            <span id="apk-status-txt" style="font-size:11px;color:var(--muted)">Chưa kết nối</span>
+          </div>
+        </div>
+
+        <!-- Config bar -->
+        <div class="apk-config-bar">
+          <label>🔗 APK Server URL:</label>
+          <input id="apk-url-input" placeholder="http://your-vps-ip:3000" value="">
+          <button class="btn blue-btn" onclick="saveApkUrl()">💾 Lưu URL</button>
+          <button class="btn" onclick="showApkLoginPanel()" style="font-size:11px">🔐 Đổi tài khoản</button>
+        </div>
+
+        <!-- Login panel (shown when not authenticated) -->
+        <div id="apk-login-panel" class="apk-login-panel" style="display:none">
+          <div style="font-size:32px;margin-bottom:12px">📱</div>
+          <h3>Đăng nhập APK Server</h3>
+          <p>Nhập thông tin admin của server APK (server.js)</p>
+          <div class="form-group" style="text-align:left"><label>Tên đăng nhập admin</label><input id="apk-admin-user" placeholder="admin" class="blue"></div>
+          <div class="form-group" style="text-align:left"><label>Mật khẩu</label><input id="apk-admin-pass" type="password" placeholder="••••••••" class="blue" onkeydown="if(event.key==='Enter')doApkLogin()"></div>
+          <button class="btn blue-btn" style="width:100%;padding:10px;justify-content:center;margin-top:4px" onclick="doApkLogin()" id="btn-apk-login">🔐 Đăng nhập</button>
+          <div id="apk-login-err" style="color:#ff6b6b;font-size:11px;margin-top:10px"></div>
+        </div>
+
+        <!-- APK Users panel (shown when authenticated) -->
+        <div id="apk-users-panel" style="display:none">
+          <!-- Stats -->
+          <div class="stats-grid" style="margin-bottom:20px">
+            <div class="stat-card"><div class="stat-label">Tổng user APK</div><div class="stat-val red" id="apk-s-total">—</div><div class="stat-sub">Tất cả tài khoản</div></div>
+            <div class="stat-card green"><div class="stat-label">Đang hoạt động</div><div class="stat-val green" id="apk-s-active">—</div><div class="stat-sub">Permisson = 1</div></div>
+            <div class="stat-card gold"><div class="stat-label">Chờ kích hoạt</div><div class="stat-val gold" id="apk-s-pending">—</div><div class="stat-sub">Permisson = 0</div></div>
+            <div class="stat-card"><div class="stat-label" style="color:var(--muted)">Bị khóa</div><div class="stat-val red" id="apk-s-banned">—</div><div class="stat-sub">Permisson = 2</div></div>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="toolbar">
+            <div class="search-wrap"><input id="apk-search" placeholder="Tìm tentk, họ tên, SĐT..." oninput="apkDebounceSearch()"></div>
+            <select class="sel" id="apk-f-perm" onchange="filterApkUsers()">
+              <option value="">Tất cả trạng thái</option>
+              <option value="0">⏳ Chờ kích hoạt</option>
+              <option value="1">✅ Hoạt động</option>
+              <option value="2">🔒 Bị khóa</option>
+            </select>
+            <button class="btn excel" onclick="exportApkCSV()">⬇ Xuất CSV</button>
+            <button class="btn blue-btn" onclick="openApkAdd()">+ Thêm user APK</button>
+          </div>
+
+          <!-- Table -->
+          <div class="table-card blue-table">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Người dùng (tentk)</th>
+                    <th>Họ tên</th>
+                    <th>Số điện thoại</th>
+                    <th>Permisson</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="apk-tbl"><tr><td colspan="5"><span class="spinner blue"></span> Đang tải...</td></tr></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="apk-tbl-info"></span><div class="pagination" id="apk-pagination"></div></div>
+          </div>
+        </div>
+
+      </div><!-- /tab-apk-users -->
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- ============ MODAL THÊM/SỬA USER (main DB) ============ -->
+<div class="modal-overlay" id="modal-user">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-user-title">Thêm người dùng</h2>
+      <button class="modal-close" onclick="closeModal('modal-user')">×</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Username *</label><input id="f-username" placeholder="username"></div>
+      <div class="form-group"><label>Họ tên</label><input id="f-name" placeholder="Nguyễn Văn A"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Email</label><input id="f-email" type="email"></div>
+      <div class="form-group"><label>Số điện thoại</label><input id="f-phone" maxlength="20"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Mật khẩu</label><input id="f-pass" type="password" placeholder="Để trống nếu không đổi"></div>
+      <div class="form-group"><label>Thương hiệu</label><select id="f-brand"><option value="">-- Mặc định = LK68 --</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Trạng thái</label><select id="f-status-u"><option value="active">Hoạt động</option><option value="pending">Chờ duyệt</option><option value="banned">Bị khóa</option></select></div>
+      <div class="form-group"><label>Vai trò</label><select id="f-role-u"><option value="user">User</option><option value="vip">VIP</option><option value="admin">Admin</option></select></div>
+    </div>
+    <div class="section-divider"></div>
+    <div class="section-title" style="color:#fff;font-size:14px;margin-bottom:8px;">💰 Số dư khởi tạo</div>
+    <div class="form-row">
+      <div class="form-group"><label>Coin</label><input id="f-coin" type="number" value="0" min="0"></div>
+      <div class="form-group"><label>Token</label><input id="f-token" type="number" value="0" min="0"></div>
+    </div>
+    <div class="form-group"><label>Tổng nạp (VND)</label><input id="f-deposit" type="number" value="0" min="0"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-user')">Hủy</button>
+      <button class="btn primary" id="btn-save-user" onclick="saveUser()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL NẠP COIN/TOKEN ============ -->
+<div class="modal-overlay" id="modal-topup">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Nạp Coin & Token</h2>
+      <button class="modal-close" onclick="closeModal('modal-topup')">×</button>
+    </div>
+    <div class="topup-info" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;">
+      <div><span>User: </span><strong id="tu-name"></strong></div>
+      <div><span>💰 Coin: </span><strong id="tu-coin"></strong></div>
+      <div><span>🏷️ Token: </span><strong id="tu-token"></strong></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>💰 Coin nạp thêm</label><input id="tu-add-coin" type="number" value="0" min="0"></div>
+      <div class="form-group"><label>🏷️ Token nạp thêm</label><input id="tu-add-token" type="number" value="0" min="0"></div>
+    </div>
+    <div class="form-group"><label>Tổng nạp thêm (VND)</label><input id="tu-add-deposit" type="number" value="0" min="0"></div>
+    <div class="form-group"><label>Ghi chú</label><input id="tu-note" placeholder="Lý do nạp"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-topup')">Hủy</button>
+      <button class="btn primary" id="btn-topup" onclick="doTopup()">✅ Xác nhận nạp</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL THÊM USER APK ============ -->
+<div class="modal-overlay" id="modal-apk-user">
+  <div class="modal blue-modal">
+    <div class="modal-header">
+      <h2 id="modal-apk-title">📱 Thêm user APK</h2>
+      <button class="modal-close" onclick="closeModal('modal-apk-user')">×</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Tên tài khoản (tentk) *</label><input id="apk-f-tentk" placeholder="tendangnhap" class="blue"></div>
+      <div class="form-group"><label>Họ tên</label><input id="apk-f-hoten" placeholder="Nguyễn Văn A" class="blue"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Số điện thoại (sdt) *</label><input id="apk-f-sdt" placeholder="0912345678" maxlength="11" class="blue"></div>
+      <div class="form-group"><label>Mật khẩu *</label><input id="apk-f-pass" type="password" placeholder="Tối thiểu 5 ký tự" class="blue"></div>
+    </div>
+    <div class="form-group">
+      <label>Trạng thái ban đầu</label>
+      <select id="apk-f-perm-new" class="blue">
+        <option value="0">⏳ Chờ kích hoạt (0)</option>
+        <option value="1" selected>✅ Hoạt động (1)</option>
+        <option value="2">🔒 Bị khóa (2)</option>
+      </select>
+    </div>
+    <div style="padding:10px 14px;background:rgba(55,138,221,0.06);border-radius:8px;border:1px solid rgba(55,138,221,0.2);font-size:11px;color:var(--muted);margin-bottom:4px">
+      ℹ️ Tài khoản sẽ được tạo qua API <code>/api/register</code> của APK server, sau đó cập nhật permisson theo lựa chọn.
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-apk-user')">Hủy</button>
+      <button class="btn blue-btn" id="btn-save-apk-user" onclick="saveApkUser()">💾 Tạo user APK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL SỬA PERMISSON APK ============ -->
+<div class="modal-overlay" id="modal-apk-perm">
+  <div class="modal blue-modal" style="max-width:380px">
+    <div class="modal-header">
+      <h2>⚙️ Cập nhật quyền</h2>
+      <button class="modal-close" onclick="closeModal('modal-apk-perm')">×</button>
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:13px;color:#fff">User: <strong id="apk-perm-name"></strong></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">ID: <span id="apk-perm-id"></span></div>
+    </div>
+    <div class="form-group">
+      <label>Permisson mới</label>
+      <select id="apk-perm-select" class="blue">
+        <option value="0">⏳ Chờ kích hoạt (0)</option>
+        <option value="1">✅ Hoạt động (1)</option>
+        <option value="2">🔒 Bị khóa (2)</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-apk-perm')">Hủy</button>
+      <button class="btn blue-btn" id="btn-apply-perm" onclick="applyApkPerm()">✅ Cập nhật</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================================================
+// SECTION 1: CORE / MAIN DB (database.sqlite)
+// ===================================================
+const API = '';
+let TOKEN = localStorage.getItem('ironx_token');
+let editId = null;
+let topupId = null;
+let currentPage = 1;
+let searchTimer = null;
+
+if (!TOKEN) window.location.href = '/';
+
+function apiFetch(url, opts = {}) {
+  return fetch(API + url, {
+    ...opts,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + TOKEN,
+      ...(opts.headers || {})
+    }
+  }).then(async r => {
+    if (r.status === 401) { logout(); throw new Error('Phiên đăng nhập hết hạn'); }
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Lỗi server');
+    return data;
+  });
+}
+
+function fmt(n) { return Number(n || 0).toLocaleString('vi-VN'); }
+function fmtVnd(n) {
+  let v = Number(n || 0);
+  if (v >= 1e6) return (v / 1e6).toFixed(1).replace('.0', '') + 'tr';
+  if (v >= 1e3) return Math.round(v / 1e3) + 'k';
+  return v;
+}
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.className = `toast ${type}`;
+  t.innerHTML = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function debounceSearch() { clearTimeout(searchTimer); searchTimer = setTimeout(() => fetchUsers(1), 400); }
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function logout() { localStorage.clear(); window.location.href = '/'; }
+
+async function fetchUsers(page = 1) {
+  currentPage = page;
+  const search = document.getElementById('search').value;
+  const status = document.getElementById('f-status').value;
+  const role = document.getElementById('f-role').value;
+  const params = new URLSearchParams({ page, limit: 50, search, status, role });
+  try {
+    const data = await apiFetch(`/api/users?${params}`);
+    renderTable(data);
+    renderPagination(data);
+    document.getElementById('tbl-info').textContent = `${data.total} người dùng${search ? ' (đã lọc)' : ''}`;
+    fetchStats();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function fetchStats() {
+  try {
+    const d = await apiFetch('/api/users/stats');
+    document.getElementById('s-total').textContent = d.total || 0;
+    document.getElementById('s-active').textContent = d.active || 0;
+    document.getElementById('s-coins').textContent = fmtVnd(d.totalCoins);
+    document.getElementById('s-vip').textContent = d.vip || 0;
+    document.getElementById('s-reg-today').textContent = `Hôm nay: ${d.regToday || 0}`;
+    document.getElementById('s-banned').textContent = `Banned: ${d.banned || 0}`;
+    document.getElementById('s-pending').textContent = `Pending: ${d.pending || 0}`;
+    document.getElementById('nav-cnt').textContent = d.total || 0;
+  } catch (e) { console.error(e); }
+}
+
+function renderTable({ data }) {
+  const tb = document.getElementById('tbl');
+  if (!data || !data.length) { tb.innerHTML = '<tr><td colspan="11">Không có dữ liệu</td></tr>'; return; }
+  const statusBadge = {
+    active: '<span class="badge active">● Active</span>',
+    banned: '<span class="badge banned">✕ Banned</span>',
+    pending: '<span class="badge pending">⏳ Pending</span>'
+  };
+  tb.innerHTML = data.map(u => {
+    const init = (u.username || '?')[0].toUpperCase();
+    const userIp = u.ip || u.last_ip || u.registration_ip || '—';
+    return `<tr>
+      <td><div class="user-cell"><div class="avatar">${init}</div><div><div class="user-name">${escHtml(u.username)}</div><div class="user-id">#${u.id} · ${escHtml(u.name || '—')}</div></div></div></td>
+      <td>${escHtml(u.email || '—')}</td>
+      <td>${escHtml(u.phone || '—')}</td>
+      <td><span class="coin-val">${fmt(u.coins)}</span></td>
+      <td><span class="token-val">${fmt(u.token)}</span></td>
+      <td>${fmtVnd(u.total_deposit)}</td>
+      <td>${u.is_vip ? '<span class="badge vip">VIP</span>' : 'Member'}</td>
+      <td>${statusBadge[u.status] || u.status}</td>
+      <td><span class="ip-addr">${escHtml(userIp)}</span></td>
+      <td>${u.created || ''}</td>
+      <td><div class="actions">
+        <button class="btn sm warn" onclick="openTopup(${u.id},'${escHtml(u.username)}',${u.coins},${u.token})">💰</button>
+        <button class="btn sm" onclick="openEdit(${u.id})">✏️</button>
+        <button class="btn sm danger" onclick="delUser(${u.id},'${escHtml(u.username)}')">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPagination({ page, totalPages }) {
+  const pg = document.getElementById('pagination');
+  if (totalPages <= 1) { pg.innerHTML = ''; return; }
+  let html = `<button class="pg-btn" onclick="fetchUsers(${page-1})" ${page<=1?'disabled':''}>‹</button>`;
+  for (let i = Math.max(1,page-2); i <= Math.min(totalPages,page+2); i++) {
+    html += `<button class="pg-btn ${i===page?'active':''}" onclick="fetchUsers(${i})">${i}</button>`;
+  }
+  html += `<button class="pg-btn" onclick="fetchUsers(${page+1})" ${page>=totalPages?'disabled':''}>›</button>`;
+  pg.innerHTML = html;
+}
+
+function openAdd() {
+  editId = null;
+  document.getElementById('modal-user-title').textContent = '+ Thêm người dùng mới';
+  ['f-username','f-name','f-email','f-phone','f-pass'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-brand').value = '';
+  document.getElementById('f-status-u').value = 'active';
+  document.getElementById('f-role-u').value = 'user';
+  document.getElementById('f-coin').value = 0;
+  document.getElementById('f-token').value = 0;
+  document.getElementById('f-deposit').value = 0;
+  document.getElementById('modal-user').classList.add('open');
+}
+
+async function openEdit(id) {
+  editId = id;
+  document.getElementById('modal-user-title').textContent = '✏️ Đang tải...';
+  document.getElementById('modal-user').classList.add('open');
+  try {
+    const u = await apiFetch(`/api/users/${id}`);
+    document.getElementById('modal-user-title').textContent = '✏️ Sửa: ' + u.username;
+    document.getElementById('f-username').value = u.username || '';
+    document.getElementById('f-name').value = u.name || '';
+    document.getElementById('f-email').value = u.email || '';
+    document.getElementById('f-phone').value = u.phone || '';
+    document.getElementById('f-pass').value = '';
+    document.getElementById('f-brand').value = u.assigned_brand || '';
+    document.getElementById('f-status-u').value = u.status || 'active';
+    document.getElementById('f-role-u').value = u.role || 'user';
+    document.getElementById('f-coin').value = u.coins || 0;
+    document.getElementById('f-token').value = u.token || 0;
+    document.getElementById('f-deposit').value = u.total_deposit || 0;
+  } catch (e) { toast(e.message, 'err'); closeModal('modal-user'); }
+}
+
+async function saveUser() {
+  const username = document.getElementById('f-username').value.trim();
+  if (!username) { toast('Username bắt buộc!', 'err'); return; }
+  const btn = document.getElementById('btn-save-user');
+  if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Đang lưu...'; }
+  const body = {
+    username,
+    name: document.getElementById('f-name').value.trim(),
+    email: document.getElementById('f-email').value.trim(),
+    phone: document.getElementById('f-phone').value.trim(),
+    password: document.getElementById('f-pass').value || undefined,
+    assigned_brand: document.getElementById('f-brand').value,
+    status: document.getElementById('f-status-u').value,
+    role: document.getElementById('f-role-u').value,
+    coins: Number(document.getElementById('f-coin').value) || 0,
+    token: Number(document.getElementById('f-token').value) || 0,
+    total_deposit: Number(document.getElementById('f-deposit').value) || 0,
+  };
+  try {
+    if (editId) {
+      await apiFetch(`/api/users/${editId}`, { method: 'PUT', body: JSON.stringify(body) });
+      toast('Cập nhật thành công!', 'ok');
+    } else {
+      await apiFetch('/api/users', { method: 'POST', body: JSON.stringify(body) });
+      toast('Thêm mới thành công!', 'ok');
+    }
+    closeModal('modal-user');
+    fetchUsers(currentPage);
+  } catch (e) { toast(e.message, 'err'); }
+  finally { if (btn) { btn.disabled = false; btn.innerHTML = '💾 Lưu'; } }
+}
+
+async function delUser(id, uname) {
+  if (!confirm(`Xóa user "${uname}" (#${id})? Không thể hoàn tác!`)) return;
+  try {
+    await apiFetch(`/api/users/${id}`, { method: 'DELETE' });
+    toast('Đã xóa user!', 'ok');
+    fetchUsers(currentPage);
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+function openTopup(id, uname, coins, token) {
+  topupId = id;
+  document.getElementById('tu-name').textContent = `${uname} (#${id})`;
+  document.getElementById('tu-coin').textContent = fmt(coins);
+  document.getElementById('tu-token').textContent = fmt(token);
+  ['tu-add-coin','tu-add-token','tu-add-deposit'].forEach(id => document.getElementById(id).value = 0);
+  document.getElementById('tu-note').value = '';
+  document.getElementById('modal-topup').classList.add('open');
+}
+
+async function doTopup() {
+  const add_coins = Number(document.getElementById('tu-add-coin').value) || 0;
+  const add_token = Number(document.getElementById('tu-add-token').value) || 0;
+  const add_deposit = Number(document.getElementById('tu-add-deposit').value) || 0;
+  const note = document.getElementById('tu-note').value;
+  if (!add_coins && !add_token && !add_deposit) { toast('Nhập ít nhất 1 giá trị!', 'err'); return; }
+  const btn = document.getElementById('btn-topup');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang nạp...'; }
+  try {
+    await apiFetch(`/api/users/${topupId}/topup`, {
+      method: 'POST',
+      body: JSON.stringify({ add_coins, add_token, add_deposit, note })
+    });
+    let msg = 'Nạp thành công:';
+    if (add_coins) msg += ` +${fmt(add_coins)} coin`;
+    if (add_token) msg += ` +${fmt(add_token)} token`;
+    if (add_deposit) msg += ` +${fmtVnd(add_deposit)} nạp`;
+    toast(msg, 'ok');
+    closeModal('modal-topup');
+    fetchUsers(currentPage);
+  } catch (e) { toast(e.message, 'err'); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '✅ Xác nhận nạp'; } }
+}
+
+async function exportCSV() {
+  try {
+    const res = await fetch(API + '/api/users/export/csv', { headers: { 'Authorization': 'Bearer ' + TOKEN } });
+    if (!res.ok) throw new Error('Xuất file thất bại');
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `users_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    toast('Xuất Excel thành công!', 'ok');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ===================================================
+// SECTION 2: APK USERS (data.db via server.js API)
+// ===================================================
+let APK_URL = localStorage.getItem('apk_server_url') || '';
+let APK_TOKEN = localStorage.getItem('apk_admin_token') || '';
+let apkPage = 1;
+let apkAllUsers = [];
+let apkFiltered = [];
+let apkSearchTimer = null;
+let apkPermEditId = null;
+const APK_PAGE_SIZE = 50;
+
+// Initialize APK URL input on load
+document.addEventListener('DOMContentLoaded', () => {
+  if (APK_URL) document.getElementById('apk-url-input').value = APK_URL;
+});
+
+function saveApkUrl() {
+  const v = document.getElementById('apk-url-input').value.trim().replace(/\/+$/, '');
+  if (!v) { toast('Nhập URL APK server!', 'err'); return; }
+  APK_URL = v;
+  localStorage.setItem('apk_server_url', APK_URL);
+  toast('Đã lưu APK Server URL: ' + APK_URL, 'ok');
+  // Reset token and try reconnecting
+  setApkStatus(false);
+  if (APK_TOKEN) {
+    fetchApkUsers();
+  } else {
+    showApkLoginPanel();
+  }
+}
+
+function showApkLoginPanel() {
+  document.getElementById('apk-login-panel').style.display = 'block';
+  document.getElementById('apk-users-panel').style.display = 'none';
+  document.getElementById('apk-login-err').textContent = '';
+  setApkStatus(false);
+}
+
+function setApkStatus(connected, label) {
+  const dot = document.getElementById('apk-status-dot');
+  const txt = document.getElementById('apk-status-txt');
+  if (connected) {
+    dot.classList.add('connected');
+    txt.textContent = label || 'Đã kết nối';
+    txt.style.color = 'var(--blue)';
+  } else {
+    dot.classList.remove('connected');
+    txt.textContent = label || 'Chưa kết nối';
+    txt.style.color = 'var(--muted)';
+  }
+}
+
+function apkFetch(url, opts = {}) {
+  const base = APK_URL || '';
+  return fetch(base + url, {
+    ...opts,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + APK_TOKEN,
+      ...(opts.headers || {})
+    }
+  }).then(async r => {
+    let data;
+    try { data = await r.json(); } catch(e) { throw new Error('Lỗi phản hồi từ APK server'); }
+    if (!data.success) throw new Error(data.message || 'Lỗi APK server');
+    return data;
+  });
+}
+
+async function doApkLogin() {
+  const username = document.getElementById('apk-admin-user').value.trim();
+  const matkhau = document.getElementById('apk-admin-pass').value;
+  const errDiv = document.getElementById('apk-login-err');
+  const btn = document.getElementById('btn-apk-login');
+  if (!APK_URL) { errDiv.textContent = 'Vui lòng nhập APK Server URL trước!'; return; }
+  if (!username || !matkhau) { errDiv.textContent = 'Nhập đầy đủ tên đăng nhập và mật khẩu!'; return; }
+  btn.disabled = true; btn.textContent = '⏳ Đang kết nối...';
+  errDiv.textContent = '';
+  try {
+    const res = await fetch(APK_URL + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, matkhau })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'Đăng nhập thất bại');
+    APK_TOKEN = data.token;
+    localStorage.setItem('apk_admin_token', APK_TOKEN);
+    document.getElementById('apk-login-panel').style.display = 'none';
+    toast('✅ Đăng nhập APK server thành công!', 'ok');
+    fetchApkUsers();
+  } catch (e) {
+    errDiv.textContent = '❌ ' + e.message;
+    toast('Lỗi APK: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '🔐 Đăng nhập';
+  }
+}
+
+async function fetchApkUsers() {
+  if (!APK_URL) { showApkLoginPanel(); return; }
+  document.getElementById('apk-users-panel').style.display = 'none';
+  document.getElementById('apk-login-panel').style.display = 'none';
+  document.getElementById('apk-tbl').innerHTML = '<tr><td colspan="5"><span class="spinner blue"></span> Đang tải dữ liệu APK...</td></tr>';
+
+  try {
+    const data = await apkFetch('/api/users');
+    apkAllUsers = data.users || [];
+    document.getElementById('apk-users-panel').style.display = 'block';
+    setApkStatus(true, `Đã kết nối — ${apkAllUsers.length} users`);
+    document.getElementById('nav-apk-cnt').textContent = apkAllUsers.length;
+    filterApkUsers();
+    renderApkStats();
+  } catch (e) {
+    setApkStatus(false, 'Lỗi kết nối');
+    if (e.message.toLowerCase().includes('token') || e.message.toLowerCase().includes('auth')) {
+      APK_TOKEN = '';
+      localStorage.removeItem('apk_admin_token');
+      showApkLoginPanel();
+    } else {
+      showApkLoginPanel();
+      document.getElementById('apk-login-err').textContent = '⚠️ ' + e.message;
+    }
+    toast('APK: ' + e.message, 'err');
+  }
+}
+
+function renderApkStats() {
+  const total = apkAllUsers.length;
+  const active = apkAllUsers.filter(u => u.permisson === 1 || u.permisson === '1').length;
+  const pending = apkAllUsers.filter(u => u.permisson === 0 || u.permisson === '0').length;
+  const banned = apkAllUsers.filter(u => u.permisson === 2 || u.permisson === '2').length;
+  document.getElementById('apk-s-total').textContent = total;
+  document.getElementById('apk-s-active').textContent = active;
+  document.getElementById('apk-s-pending').textContent = pending;
+  document.getElementById('apk-s-banned').textContent = banned;
+}
+
+function apkDebounceSearch() {
+  clearTimeout(apkSearchTimer);
+  apkSearchTimer = setTimeout(filterApkUsers, 350);
+}
+
+function filterApkUsers() {
+  const search = (document.getElementById('apk-search').value || '').toLowerCase();
+  const perm = document.getElementById('apk-f-perm').value;
+  apkFiltered = apkAllUsers.filter(u => {
+    const matchSearch = !search ||
+      (u.tentk || '').toLowerCase().includes(search) ||
+      (u.hoten || '').toLowerCase().includes(search) ||
+      (u.sdt || '').toLowerCase().includes(search);
+    const matchPerm = perm === '' || String(u.permisson) === perm;
+    return matchSearch && matchPerm;
+  });
+  apkPage = 1;
+  renderApkTable(1);
+  renderApkPagination();
+  document.getElementById('apk-tbl-info').textContent =
+    `${apkFiltered.length} / ${apkAllUsers.length} người dùng APK`;
+}
+
+const permLabels = {
+  0: '<span class="perm-badge-0">⏳ Chờ kích hoạt</span>',
+  1: '<span class="perm-badge-1">✅ Hoạt động</span>',
+  2: '<span class="perm-badge-2">🔒 Bị khóa</span>'
+};
+
+function renderApkTable(page) {
+  apkPage = page;
+  const tb = document.getElementById('apk-tbl');
+  if (!apkFiltered.length) {
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Không có dữ liệu</td></tr>';
+    return;
+  }
+  const start = (page - 1) * APK_PAGE_SIZE;
+  const slice = apkFiltered.slice(start, start + APK_PAGE_SIZE);
+  tb.innerHTML = slice.map(u => {
+    const perm = parseInt(u.permisson);
+    const init = (u.tentk || '?')[0].toUpperCase();
+    const badge = permLabels[perm] || `<span class="perm-badge-0">${perm}</span>`;
+    // Quick action buttons based on permisson
+    let quickBtns = '';
+    if (perm === 0) quickBtns = `<button class="btn sm success" onclick="apkQuickPerm(${u.id},'${escHtml(u.tentk)}',1)" title="Kích hoạt">✅ Kích hoạt</button>`;
+    else if (perm === 1) quickBtns = `<button class="btn sm danger" onclick="apkQuickPerm(${u.id},'${escHtml(u.tentk)}',2)" title="Khóa">🔒 Khóa</button>`;
+    else if (perm === 2) quickBtns = `<button class="btn sm success" onclick="apkQuickPerm(${u.id},'${escHtml(u.tentk)}',1)" title="Mở khóa">🔓 Mở khóa</button>`;
+    return `<tr>
+      <td><div class="user-cell">
+        <div class="avatar blue">${init}</div>
+        <div><div class="user-name">${escHtml(u.tentk)}</div><div class="user-id">#${u.id}</div></div>
+      </div></td>
+      <td>${escHtml(u.hoten || '—')}</td>
+      <td>${escHtml(u.sdt || '—')}</td>
+      <td>${badge}</td>
+      <td><div class="actions">
+        ${quickBtns}
+        <button class="btn sm blue-btn" onclick="openApkPermModal(${u.id},'${escHtml(u.tentk)}',${perm})" title="Chỉnh quyền">⚙️</button>
+        <button class="btn sm danger" onclick="apkDelUser(${u.id},'${escHtml(u.tentk)}')">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderApkPagination() {
+  const pg = document.getElementById('apk-pagination');
+  const totalPages = Math.ceil(apkFiltered.length / APK_PAGE_SIZE);
+  if (totalPages <= 1) { pg.innerHTML = ''; return; }
+  let html = `<button class="pg-btn blue" onclick="renderApkTable(${apkPage-1});renderApkPagination()" ${apkPage<=1?'disabled':''}>‹</button>`;
+  for (let i = Math.max(1,apkPage-2); i <= Math.min(totalPages,apkPage+2); i++) {
+    html += `<button class="pg-btn blue ${i===apkPage?'active':''}" onclick="renderApkTable(${i});renderApkPagination()">${i}</button>`;
+  }
+  html += `<button class="pg-btn blue" onclick="renderApkTable(${apkPage+1});renderApkPagination()" ${apkPage>=totalPages?'disabled':''}>›</button>`;
+  pg.innerHTML = html;
+}
+
+async function apkQuickPerm(id, tentk, newPerm) {
+  try {
+    await apkFetch(`/api/users/${id}/permission`, {
+      method: 'PUT',
+      body: JSON.stringify({ permisson: newPerm })
+    });
+    // Update local cache
+    const u = apkAllUsers.find(x => x.id === id);
+    if (u) u.permisson = newPerm;
+    const labels = { 0:'Chờ kích hoạt', 1:'Kích hoạt', 2:'Bị khóa' };
+    toast(`✅ ${tentk}: ${labels[newPerm]}`, 'ok');
+    renderApkStats();
+    filterApkUsers();
+  } catch (e) {
+    toast('APK lỗi: ' + e.message, 'err');
+    if (e.message.toLowerCase().includes('token')) { APK_TOKEN = ''; localStorage.removeItem('apk_admin_token'); showApkLoginPanel(); }
+  }
+}
+
+function openApkPermModal(id, tentk, currentPerm) {
+  apkPermEditId = id;
+  document.getElementById('apk-perm-name').textContent = tentk;
+  document.getElementById('apk-perm-id').textContent = id;
+  document.getElementById('apk-perm-select').value = String(currentPerm);
+  document.getElementById('modal-apk-perm').classList.add('open');
+}
+
+async function applyApkPerm() {
+  const newPerm = parseInt(document.getElementById('apk-perm-select').value);
+  const btn = document.getElementById('btn-apply-perm');
+  btn.disabled = true; btn.textContent = '⏳...';
+  try {
+    await apkFetch(`/api/users/${apkPermEditId}/permission`, {
+      method: 'PUT',
+      body: JSON.stringify({ permisson: newPerm })
+    });
+    const u = apkAllUsers.find(x => x.id === apkPermEditId);
+    if (u) u.permisson = newPerm;
+    toast('✅ Đã cập nhật permisson!', 'ok');
+    closeModal('modal-apk-perm');
+    renderApkStats();
+    filterApkUsers();
+  } catch (e) {
+    toast('Lỗi: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '✅ Cập nhật';
+  }
+}
+
+async function apkDelUser(id, tentk) {
+  if (!confirm(`Xóa user APK "${tentk}" (#${id})? Không thể hoàn tác!`)) return;
+  try {
+    await apkFetch(`/api/users/${id}`, { method: 'DELETE' });
+    apkAllUsers = apkAllUsers.filter(u => u.id !== id);
+    toast('Đã xóa user APK!', 'ok');
+    document.getElementById('nav-apk-cnt').textContent = apkAllUsers.length;
+    renderApkStats();
+    filterApkUsers();
+  } catch (e) {
+    toast('Lỗi xóa APK: ' + e.message, 'err');
+  }
+}
+
+function openApkAdd() {
+  ['apk-f-tentk','apk-f-hoten','apk-f-sdt','apk-f-pass'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('apk-f-perm-new').value = '1';
+  document.getElementById('modal-apk-user').classList.add('open');
+}
+
+async function saveApkUser() {
+  const tentk = document.getElementById('apk-f-tentk').value.trim();
+  const hoten = document.getElementById('apk-f-hoten').value.trim();
+  const sdt = document.getElementById('apk-f-sdt').value.trim();
+  const pass = document.getElementById('apk-f-pass').value;
+  const permNew = parseInt(document.getElementById('apk-f-perm-new').value);
+
+  if (!tentk) { toast('Tên tài khoản bắt buộc!', 'err'); return; }
+  if (!sdt) { toast('Số điện thoại bắt buộc!', 'err'); return; }
+  if (!pass || pass.length < 5) { toast('Mật khẩu tối thiểu 5 ký tự!', 'err'); return; }
+  if (sdt.length < 10 || sdt.length > 11) { toast('SĐT không hợp lệ (10-11 số)!', 'err'); return; }
+
+  const btn = document.getElementById('btn-save-apk-user');
+  btn.disabled = true; btn.textContent = '⏳ Đang tạo...';
+  try {
+    // Step 1: Register via /api/register (creates with permisson=0)
+    const base = APK_URL || '';
+    const regRes = await fetch(base + '/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tentk, pass, sdt, hoten })
+    });
+    const regData = await regRes.json();
+    if (!regData.success) throw new Error(regData.message || 'Đăng ký thất bại');
+
+    // Step 2: If permisson != 0, update it
+    if (permNew !== 0) {
+      // Find the newly created user
+      const allData = await apkFetch('/api/users');
+      const newUser = (allData.users || []).find(u => u.tentk === tentk);
+      if (newUser && newUser.id) {
+        await apkFetch(`/api/users/${newUser.id}/permission`, {
+          method: 'PUT',
+          body: JSON.stringify({ permisson: permNew })
+        });
+      }
+    }
+
+    toast(`✅ Đã tạo user APK "${tentk}"!`, 'ok');
+    closeModal('modal-apk-user');
+    fetchApkUsers(); // Reload all
+  } catch (e) {
+    toast('Lỗi: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 Tạo user APK';
+  }
+}
+
+function exportApkCSV() {
+  if (!apkAllUsers.length) { toast('Không có dữ liệu để xuất!', 'err'); return; }
+  const header = ['ID','tentk','hoten','sdt','permisson'];
+  const rows = apkAllUsers.map(u => [
+    u.id, u.tentk, u.hoten || '', u.sdt || '', u.permisson
+  ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+  const csv = [header.join(','), ...rows].join('\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `apk_users_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast('Xuất CSV APK thành công!', 'ok');
+}
+
+// ===================================================
+// SECTION 3: TAB SWITCHING & UI INIT
+// ===================================================
+document.querySelectorAll('.nav a[data-tab]').forEach(a => {
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const tab = a.getAttribute('data-tab');
+    // Update nav active state
+    document.querySelectorAll('.nav a').forEach(nav => nav.classList.remove('active'));
+    a.classList.add('active');
+    // Update tab content
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    const tabEl = document.getElementById('tab-' + tab);
+    if (tabEl) tabEl.classList.add('active');
+    // Update topbar
+    if (tab === 'users') {
+      document.getElementById('topbar-title').textContent = 'Quản lý hệ thống';
+      document.getElementById('topbar-sub').textContent = 'Quản lý người dùng, thống kê nhanh';
+    } else if (tab === 'apk-users') {
+      document.getElementById('topbar-title').textContent = '📱 Người dùng APK';
+      document.getElementById('topbar-sub').textContent = 'Quản lý tài khoản APK ';
+      // Auto-load APK if not loaded yet
+      if (APK_TOKEN && APK_URL && !apkAllUsers.length) {
+        fetchApkUsers();
+      } else if (!APK_TOKEN || !APK_URL) {
+        showApkLoginPanel();
+        if (APK_URL) document.getElementById('apk-url-input').value = APK_URL;
+      } else {
+        document.getElementById('apk-users-panel').style.display = 'block';
+        document.getElementById('apk-login-panel').style.display = 'none';
+      }
+    }
+  });
+});
+
+// Close modals on overlay click
+['modal-user','modal-topup','modal-apk-user','modal-apk-perm'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(id); });
+});
+
+// Live clock
+setInterval(() => {
+  const d = document.getElementById('live-time');
+  if (d) d.textContent = new Date().toLocaleString('vi-VN');
+}, 1000);
+
+// ===================================================
+// INIT
+// ===================================================
+// Initialize APK URL input
+(function initApkUrl() {
+  const saved = localStorage.getItem('apk_server_url') || '';
+  if (saved) document.getElementById('apk-url-input').value = saved;
+})();
+
+fetchUsers(1);
+</script>
+</body>
+</html>

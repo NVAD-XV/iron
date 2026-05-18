@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi">
+    <script>
+(function() {
+    // Đường dẫn muốn chuyển hướng khi phát hiện hành vi xem source
+    const BLOCK_REDIRECT = '/404.html';
+    
+    function redirectToBlock() {
+        if (window.location.pathname !== BLOCK_REDIRECT && window.location.pathname !== '/404') {
+            window.location.href = BLOCK_REDIRECT;
+        }
+    }
+
+    // 1. Chặn chuột phải (context menu)
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        redirectToBlock();
+    });
+
+    // 2. Chặn các phím tắt xem source / mở devtools
+    document.addEventListener('keydown', function(e) {
+        // F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+        // Ctrl+U, Ctrl+S, Ctrl+C, Ctrl+I, Ctrl+Shift+I
+        if (e.ctrlKey) {
+            const key = e.key.toLowerCase();
+            if (key === 'u' || key === 's' || key === 'c' || key === 'i') {
+                e.preventDefault();
+                redirectToBlock();
+            }
+        }
+        // Ctrl+Shift+I (cũng là tổ hợp mở devtools)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+    });
+
+    // 3. Phát hiện DevTools đang mở (qua kỹ thuật `debugger` + đo thời gian)
+    // Phương pháp này sẽ redirect nếu DevTools được mở sau khi trang đã tải
+    (function detectDevTools() {
+        let count = 0;
+        setInterval(function() {
+            const before = Date.now();
+            debugger;
+            const after = Date.now();
+            if (after - before > 100) {   // Nếu debugger bị pause -> DevTools đang mở
+                redirectToBlock();
+            }
+            // Dừng sau 10 lần để tránh ảnh hưởng hiệu suất quá nhiều
+            if (++count > 20) clearInterval(this);
+        }, 1500);
+    })();
+
+    // 4. Kỹ thuật ẩn nội dung nếu DevTools mở ngay từ đầu (dùng Object.defineProperty)
+    try {
+        const x = new Image();
+        Object.defineProperty(x, 'id', {
+            get: function() {
+                redirectToBlock();
+                return '';
+            }
+        });
+        setInterval(function() {
+            console.log(x);
+            console.clear();
+        }, 1000);
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Chọn Bàn BACCARAT | IronxSlot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;900&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* (style giống như file gốc, tôi sẽ rút gọn nhưng đầy đủ) */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background:#050505; font-family:'Poppins','Share Tech Mono',monospace; color:#f0f0f0; min-height:100vh; overflow-x:hidden; }
+        #bg-grid { position:fixed; inset:0; z-index:0; pointer-events:none; background-image:linear-gradient(rgba(217,4,41,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(217,4,41,0.07) 1px,transparent 1px); background-size:32px 32px; animation:grid-shift 8s linear infinite; }
+        #bg-radial { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(217,4,41,0.12),transparent 70%); }
+        @keyframes grid-shift { 0%,100%{opacity:.5;transform:translate(0,0)} 50%{opacity:.9;transform:translate(2px,-1px)} }
+        #matrixCanvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:1; opacity:0.25; pointer-events:none; }
+        .shooting-stars { position:fixed; top:0; left:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+        .shooting-stars .star { position:absolute; width:2px; height:2px; background:white; opacity:0; box-shadow:0 0 8px #fff; animation:shoot 3s linear infinite; }
+        @keyframes shoot { 0%{transform:translate(0,0) scale(1);opacity:1;} 70%{opacity:1;} 100%{transform:translate(calc(-100vw - 100px),80vh) scale(0.2);opacity:0;} }
+        .star:nth-child(1){top:20%;left:85%;animation-delay:0s}
+        .lobby-content { position:relative; z-index:10; max-width:1400px; margin:0 auto; padding:20px; }
+        .lobby-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:15px; background:rgba(8,0,0,0.8); backdrop-filter:blur(12px); border:1px solid rgba(217,4,41,0.25); border-radius:12px; padding:12px 24px; margin-bottom:30px; }
+        .glitch-text { font-family:'Orbitron',monospace; font-size:1.6rem; font-weight:900; color:#fff; text-shadow:0 0 5px #d90429,0 0 10px #a40606; letter-spacing:2px; }
+        .back-button-user { background:rgba(217,4,41,0.12); border:1px solid rgba(217,4,41,0.4); color:#ff6b6b; padding:6px 14px; border-radius:8px; text-decoration:none; }
+        .user-panel-cyber { display:flex; align-items:center; gap:12px; background:rgba(0,0,0,0.6); padding:5px 12px; border-radius:30px; border:1px solid #d90429; }
+        .token-badge { background:#000; padding:2px 10px; border-radius:20px; font-family:monospace; font-weight:bold; color:#00ff8c; border:1px solid #00ff8c; }
+        .rooms-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:25px; margin-top:20px; }
+        .room-card { background:rgba(15,0,0,0.75); backdrop-filter:blur(8px); border:1px solid rgba(217,4,41,0.35); border-radius:16px; padding:20px; text-align:center; transition:0.2s; cursor:pointer; }
+        .room-card:hover { border-color:#d90429; box-shadow:0 0 20px rgba(217,4,41,0.3); transform:translateY(-3px); }
+        .room-card h3 { font-family:'Orbitron',monospace; font-size:1.3rem; color:#ffd700; margin-bottom:10px; }
+        .room-card .winrate { color:#00ff8c; font-size:1.4rem; font-weight:bold; margin:10px 0; }
+        .btn-select-room { background:linear-gradient(90deg,#a40606,#d90429); border:none; padding:8px 16px; border-radius:30px; color:white; font-weight:bold; cursor:pointer; margin-top:10px; width:100%; }
+        .custom-modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); z-index:1000; align-items:center; justify-content:center; }
+        .custom-modal-box { background:#0e0000; border:2px solid #d90429; border-radius:16px; width:90%; max-width:420px; padding:20px; text-align:center; }
+        .modal-title { font-size:1.3rem; font-weight:bold; color:#ffd700; margin-bottom:20px; }
+        .modal-actions { display:flex; gap:15px; justify-content:center; margin-top:20px; }
+        .btn-modal { padding:8px 20px; border-radius:30px; border:none; font-weight:bold; cursor:pointer; }
+        .btn-cancel { background:#2a2a2a; color:#fff; }
+        .btn-confirm { background:#d90429; color:white; }
+        @media (max-width:700px){ .glitch-text{font-size:1rem;} .lobby-header{flex-direction:column;text-align:center;} }
+    </style>
+</head>
+<body>
+    <div id="bg-grid"></div><div id="bg-radial"></div>
+    <canvas id="matrixCanvas"></canvas>
+    <div class="shooting-stars"><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span></div>
+    <div class="lobby-content">
+        <header class="lobby-header">
+            <div class="header-left"><a href="dashboard-bcr.html" class="back-button-user">← Chọn Game</a></div>
+            <h1 class="glitch-text">🎲 BÀN BACCARAT</h1>
+            <div class="server-info"><span>GAME: <strong id="gameNameDisplay">Loading...</strong></span> | <span>TRẠNG THÁI: <strong style="color:#0f0">ONLINE</strong></span></div>
+            <div id="authSection"></div>
+        </header>
+        <div class="rooms-grid" id="roomsGrid">Đang tải...</div>
+    </div>
+    <div id="confirmModal" class="custom-modal-overlay">
+        <div class="custom-modal-box">
+            <div class="modal-title">⚠️ XÁC NHẬN VÀO BÀN</div>
+            <p>Bàn: <strong id="modalRoomName"></strong></p>
+            <p>Phí vào bàn: <strong style="color:#00ff41;">10 Token</strong></p>
+            <div class="modal-actions"><button class="btn-modal btn-cancel" onclick="closeModal()">HỦY</button><button class="btn-modal btn-confirm" id="confirmRoomBtn">XÁC NHẬN</button></div>
+        </div>
+    </div>
+    <script>
+        // Matrix, auth, token (giống cũ)
+        const canvas=document.getElementById('matrixCanvas');
+        const ctx=canvas.getContext('2d');
+        function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+        window.addEventListener('resize',resize); resize();
+        const chars="01_XY_HACK";
+        const drops=Array(Math.floor(canvas.width/20)).fill(1);
+        function draw(){ ctx.fillStyle="rgba(0,0,0,0.05)"; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.fillStyle="#0F0"; ctx.font="14px monospace"; for(let i=0;i<drops.length;i++){ const t=chars[Math.floor(Math.random()*chars.length)]; ctx.fillText(t,i*20,drops[i]*20); if(drops[i]*20>canvas.height && Math.random()>0.975) drops[i]=0; drops[i]++; } }
+        setInterval(draw,50);
+
+        function getToken(){ return localStorage.getItem('ironx_token'); }
+        function getUsername(){ return localStorage.getItem('username'); }
+        function getSelectedBrand(){ return sessionStorage.getItem('selectedBrand') || 'baccarat'; }
+
+        async function updateAuthDisplay(){
+            const token=getToken();
+            if(!token){ document.getElementById('authSection').innerHTML=`<button onclick="location.href='login.html'" class="btn-select-room" style="background:#333;">ĐĂNG NHẬP</button>`; return; }
+            try{
+                const res=await fetch(`/api/user-info?username=${getUsername()}`,{ headers:{'Authorization':`Bearer ${token}`} });
+                const data=await res.json();
+                if(data.success && data.userInfo){
+                    document.getElementById('authSection').innerHTML=`<div class="user-panel-cyber"><div>${data.userInfo.username}</div><div class="token-badge">TOKEN: ${data.userInfo.token_balance}</div><button onclick="logout()" class="btn-logout-cyber">THOÁT</button></div>`;
+                } else renderGuest();
+            }catch(e){ console.error(e); renderGuest(); }
+        }
+        function renderGuest(){ document.getElementById('authSection').innerHTML=`<button onclick="location.href='login.html'" class="btn-select-room" style="background:#333;">ĐĂNG NHẬP</button>`; }
+        function logout(){ localStorage.clear(); window.location.href='/'; }
+        function closeModal(){ document.getElementById('confirmModal').style.display='none'; }
+
+        const urlParams=new URLSearchParams(window.location.search);
+        const appId = urlParams.get('appId');
+        const gameNameMap = {1:'SaGaming',2:'AE Casino',3:'BG Gaming',4:'Dream Gaming',5:'WM Casino'};
+        document.getElementById('gameNameDisplay').innerText = gameNameMap[appId] || 'Baccarat';
+
+        // Danh sách bàn Baccarat (giống file mẫu cũ)
+        const roomNames = [
+            "BAN1","BAN2","BAN3","BAN4","BAN5","BAN6","BAN7","BAN8","BAN9",
+            "BANC01","BANC02","BANC03","BANC04","BANC05","BANC06","BANC07","BANC08","BANC09","BANC10","BANC11","BANC12","BANC13","BANC14","BANC15"
+        ];
+        const rooms = [];
+        for(let i=0;i<roomNames.length;i++){
+            const winRate = Math.floor(Math.random() * (100 - 85 + 1) + 85);
+            rooms.push({ id: 1000+i, name: roomNames[i], winRate: winRate, winRateColor: winRate>=95?'lime':(winRate>=85?'khaki':'orange') });
+        }
+
+        function renderRooms(){
+            const container=document.getElementById('roomsGrid');
+            container.innerHTML='';
+            rooms.forEach(room=>{
+                const card=document.createElement('div');
+                card.className='room-card';
+                card.innerHTML=`<h3>${room.name}</h3><div class="winrate" style="color:${room.winRateColor};">🔥 Tỷ lệ thắng: ${room.winRate}%</div><button class="btn-select-room" data-id="${room.id}" data-name="${room.name}">CHỌN BÀN</button>`;
+                container.appendChild(card);
+            });
+            document.querySelectorAll('.btn-select-room').forEach(btn=>{
+                btn.addEventListener('click',()=> openConfirmRoom(btn.dataset.id, btn.dataset.name));
+            });
+        }
+
+        let selectedRoomId=null, selectedRoomName=null;
+        function openConfirmRoom(roomId, roomName){
+            selectedRoomId=roomId;
+            selectedRoomName=roomName;
+            document.getElementById('modalRoomName').innerText=roomName;
+            document.getElementById('confirmModal').style.display='flex';
+        }
+
+        document.getElementById('confirmRoomBtn').addEventListener('click', async ()=>{
+            const token=getToken();
+            if(!token){ alert('Vui lòng đăng nhập'); window.location.href='login.html'; return; }
+            closeModal();
+            try{
+                const brand=getSelectedBrand();
+                const deductRes=await fetch('/api/deduct-recurring-token',{
+                    method:'POST',
+                    headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},
+                    body:JSON.stringify({brandName:brand})
+                });
+                const deductData=await deductRes.json();
+                if(!deductData.success){
+                    alert(deductData.message||'Không đủ token (cần 10 token)');
+                    updateAuthDisplay();
+                    return;
+                }
+                await updateAuthDisplay();
+                alert(`✅ Đã vào bàn ${selectedRoomName}. Chuyển hướng...`);
+                window.location.href = `game-result.html?gameType=baccarat&roomId=${selectedRoomId}&roomName=${encodeURIComponent(selectedRoomName)}`;
+            }catch(err){ alert('Lỗi kết nối'); }
+        });
+
+        updateAuthDisplay();
+        renderRooms();
+        window.onclick=function(e){ if(e.target===document.getElementById('confirmModal')) closeModal(); };
+    </script>
+</body>
+</html>

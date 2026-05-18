@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="vi">
+    <script>
+(function() {
+    // Đường dẫn muốn chuyển hướng khi phát hiện hành vi xem source
+    const BLOCK_REDIRECT = '/404.html';
+    
+    function redirectToBlock() {
+        if (window.location.pathname !== BLOCK_REDIRECT && window.location.pathname !== '/404') {
+            window.location.href = BLOCK_REDIRECT;
+        }
+    }
+
+    // 1. Chặn chuột phải (context menu)
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        redirectToBlock();
+    });
+
+    // 2. Chặn các phím tắt xem source / mở devtools
+    document.addEventListener('keydown', function(e) {
+        // F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+        // Ctrl+U, Ctrl+S, Ctrl+C, Ctrl+I, Ctrl+Shift+I
+        if (e.ctrlKey) {
+            const key = e.key.toLowerCase();
+            if (key === 'u' || key === 's' || key === 'c' || key === 'i') {
+                e.preventDefault();
+                redirectToBlock();
+            }
+        }
+        // Ctrl+Shift+I (cũng là tổ hợp mở devtools)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+            e.preventDefault();
+            redirectToBlock();
+        }
+    });
+
+    // 3. Phát hiện DevTools đang mở (qua kỹ thuật `debugger` + đo thời gian)
+    // Phương pháp này sẽ redirect nếu DevTools được mở sau khi trang đã tải
+    (function detectDevTools() {
+        let count = 0;
+        setInterval(function() {
+            const before = Date.now();
+            debugger;
+            const after = Date.now();
+            if (after - before > 100) {   // Nếu debugger bị pause -> DevTools đang mở
+                redirectToBlock();
+            }
+            // Dừng sau 10 lần để tránh ảnh hưởng hiệu suất quá nhiều
+            if (++count > 20) clearInterval(this);
+        }, 1500);
+    })();
+
+    // 4. Kỹ thuật ẩn nội dung nếu DevTools mở ngay từ đầu (dùng Object.defineProperty)
+    try {
+        const x = new Image();
+        Object.defineProperty(x, 'id', {
+            get: function() {
+                redirectToBlock();
+                return '';
+            }
+        });
+        setInterval(function() {
+            console.log(x);
+            console.clear();
+        }, 1000);
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BCR TOOL | IronxSlot</title>
+    <link rel="icon" type="image/png" href="assets/images/icon-nohu.png">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            background:#050505;
+            font-family:'Share Tech Mono', monospace;
+            color:#f0f0f0;
+            overflow-x:hidden;
+        }
+        #bg-grid, #bg-radial {
+            position:fixed; inset:0; pointer-events:none; z-index:0;
+        }
+        #bg-grid {
+            background-image:linear-gradient(rgba(217,4,41,0.07) 1px,transparent 1px),
+                             linear-gradient(90deg,rgba(217,4,41,0.07) 1px,transparent 1px);
+            background-size:32px 32px;
+            animation:grid-shift 8s linear infinite;
+        }
+        #bg-radial {
+            background:radial-gradient(ellipse 70% 50% at 50% 0%, rgba(217,4,41,0.12), transparent 70%);
+        }
+        @keyframes grid-shift {
+            0%,100%{opacity:.5;transform:translate(0,0)}
+            50%{opacity:.9;transform:translate(2px,-1px)}
+        }
+        #matrixCanvas {
+            position:fixed; top:0; left:0; width:100%; height:100%;
+            z-index:1; opacity:0.25; pointer-events:none;
+        }
+
+        /* ======================================================
+           PC LAYOUT (> 768px) — GIỮ NGUYÊN NHƯ BẢN GỐC
+        ====================================================== */
+        .hacker-layout {
+            position:relative; z-index:10;
+            display:flex; flex-direction:column;
+            height:100vh; padding:10px 15px; gap:10px; overflow:hidden;
+        }
+        /* Header */
+        .sys-header {
+            display:flex; justify-content:space-between; align-items:center;
+            background:rgba(8,0,0,0.85); backdrop-filter:blur(10px);
+            border:1px solid rgba(217,4,41,0.4); border-radius:8px;
+            padding:8px 20px; flex-wrap:wrap; gap:10px; flex-shrink:0;
+        }
+        .brand-box { font-family:'Orbitron'; font-size:0.8rem; }
+        .glitch-text { font-family:'Orbitron'; font-size:1.2rem; font-weight:bold; color:#ffd700; text-shadow:0 0 3px #d90429; }
+        .sys-status { display:flex; align-items:center; gap:12px; }
+
+        /* Desktop middle row */
+        .desktop-middle { display:flex; gap:10px; flex:1; min-height:0; }
+
+        /* Panel trái */
+        .panel-left {
+            background:rgba(0,0,0,0.6); border:1px solid #333; border-radius:8px;
+            padding:8px; width:260px; display:flex; flex-direction:column;
+            height:100%; overflow:hidden; flex-shrink:0;
+        }
+        .log-header {
+            color:#0f0; border-bottom:1px solid #333; font-weight:bold;
+            font-size:0.95rem; padding-bottom:5px; margin-bottom:4px; letter-spacing:1px;
+        }
+        .log-window {
+            flex:1; overflow-y:auto; font-size:0.78rem; font-family:monospace;
+            color:#0f0; padding:5px; line-height:1.5;
+        }
+
+        /* Game center */
+        .game-center {
+            flex:1; display:flex; flex-direction:column; position:relative;
+            background:rgba(0,0,0,0.4); border-radius:12px; padding:15px; overflow:hidden;
+        }
+        #cardRain {
+            position:absolute; top:0; left:0; width:100%; height:100%;
+            pointer-events:none; z-index:1;
+        }
+        .battle-wrapper {
+            display:flex; justify-content:center; align-items:center;
+            gap:30px; margin-bottom:20px; position:relative; z-index:2;
+        }
+        .side-container {
+            width:200px; min-height:200px;
+            background:rgba(0,5,15,0.75);
+            border:1px solid rgba(0,200,255,0.2);
+            border-radius:12px; padding:12px; transition:0.3s;
+            box-shadow:0 0 10px rgba(0,180,255,0.08);
+        }
+        .b-side { border-color:rgba(255,0,60,0.2); box-shadow:0 0 10px rgba(255,0,60,0.08); }
+        .score-analysis-title {
+            font-size:0.72rem; font-family:'Orbitron'; letter-spacing:1px;
+            margin-bottom:8px; text-align:center;
+            border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px;
+        }
+        .score-probability-list { display:flex; flex-direction:column; gap:3px; }
+        .prob-item {
+            display:flex; justify-content:space-between; align-items:center;
+            font-size:0.68rem; padding:3px 6px; border-radius:6px;
+            background:rgba(255,255,255,0.03);
+            transition:background 0.3s, box-shadow 0.3s;
+        }
+        .prob-item.highlight-score {
+            background:rgba(0,243,255,0.15);
+            box-shadow:0 0 8px rgba(0,243,255,0.5),inset 0 0 6px rgba(0,243,255,0.1);
+            border:1px solid rgba(0,243,255,0.5); font-weight:bold;
+        }
+        .b-side .prob-item.highlight-score {
+            background:rgba(255,0,60,0.18);
+            box-shadow:0 0 8px rgba(255,0,60,0.5),inset 0 0 6px rgba(255,0,60,0.1);
+            border:1px solid rgba(255,0,60,0.5);
+        }
+        .vs-container { position:relative; width:80px; height:80px; flex-shrink:0; }
+        .vs-ring {
+            width:100%; height:100%; border-radius:50%;
+            border:2px solid #ffd700; box-shadow:0 0 15px #ffd700;
+            animation:pulse 1.5s infinite;
+        }
+        .vs-text { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-weight:bold; font-size:1.2rem; color:#ffd700; }
+        @keyframes pulse { 0%{opacity:0.5;transform:scale(0.9)} 100%{opacity:1;transform:scale(1.1)}}
+
+        /* Prediction wrapper (PC) */
+        .prediction-wrapper {
+            display:flex; align-items:center; justify-content:space-between;
+            background:rgba(0,0,0,0.75);
+            border:1px solid rgba(255,215,0,0.25);
+            border-radius:16px; padding:14px 18px; margin-top:10px;
+            position:relative; z-index:2; gap:16px; flex-wrap:nowrap;
+            box-shadow:0 0 18px rgba(255,215,0,0.06),inset 0 0 30px rgba(0,0,0,0.5);
+        }
+        .prediction-wrapper::before {
+            content:'DỰ ĐOÁN VÁN TIẾP THEO';
+            position:absolute; top:-10px; left:20px;
+            background:#050505; padding:0 8px;
+            font-size:0.65rem; font-family:'Orbitron'; color:#ffd700; letter-spacing:2px;
+        }
+        .ai-box {
+            position:relative; z-index:10; flex-shrink:0;
+            filter:drop-shadow(0 0 15px rgba(0,243,255,0.4));
+            animation:floatRobot 3s infinite ease-in-out;
+        }
+        .ai-box img { width:140px; height:140px; object-fit:contain; border-radius:40% 60% 60% 40%/40% 40% 60% 60%; background:#0a0a0a; box-shadow:0 0 30px rgba(0,243,255,0.5); }
+        @keyframes floatRobot { 0%{transform:translateY(0)} 50%{transform:translateY(-6px)} 100%{transform:translateY(0)} }
+        .robot-speech {
+            position:absolute; top:-50px; left:50%; transform:translateX(-50%);
+            background:#0a0a0a; border:2px solid #00ff41; border-radius:20px;
+            padding:6px 15px; color:#00ff41; font-family:'Orbitron',monospace;
+            font-size:0.8rem; font-weight:bold; white-space:nowrap;
+            pointer-events:none; z-index:20; box-shadow:0 0 15px rgba(0,255,65,0.5);
+        }
+        .robot-speech::after {
+            content:''; position:absolute; bottom:-12px; left:50%; transform:translateX(-50%);
+            border-width:6px; border-style:solid; border-color:#00ff41 transparent transparent transparent;
+        }
+        .pred-info { flex:2; text-align:center; }
+        .pred-label { font-size:0.8rem; color:#ffd700; }
+        .pred-result { font-size:0; margin:5px 0; }
+        .pred-result img { max-width:110px; height:auto; filter:drop-shadow(0 0 8px gold); animation:glowResult 1.2s infinite alternate; }
+        @keyframes glowResult { from{filter:drop-shadow(0 0 5px gold)} to{filter:drop-shadow(0 0 25px #ffd700)} }
+        .stats-wrapper { display:flex; justify-content:center; gap:20px; margin:10px 0; }
+        .stat-box { text-align:center; background:#111; padding:5px 12px; border-radius:20px; }
+        .stat-value { font-size:1.3rem; font-weight:bold; }
+        .player-stat .stat-value { color:#00f3ff; }
+        .banker-stat .stat-value { color:#ff003c; }
+        .tie-stat .stat-value { color:#ffd700; }
+        .stat-label { font-size:0.65rem; color:#888; }
+        .history-icons-wrapper { display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+        .history-icon { width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:bold; font-size:12px; }
+        .icon-win { background:#00ff8c; color:#000; }
+        .icon-loss { background:#ff6b6b; color:#fff; }
+        .icon-tie { background:#ffd700; color:#000; }
+
+        /* Gauge */
+        .pred-gauge { width:110px; height:110px; position:relative; flex-shrink:0; }
+        .gauge-svg { width:100%; height:100%; transform:rotate(-90deg); }
+        .gauge-bg { stroke:#333; stroke-width:8; fill:none; }
+        .gauge-scanner { stroke:#ffd700; stroke-width:2; fill:none; stroke-dasharray:100; animation:scan 3s linear infinite; }
+        @keyframes scan { 0%{stroke-dashoffset:0} 100%{stroke-dashoffset:339} }
+        .gauge-fill { stroke:#00ff8c; stroke-width:8; fill:none; stroke-linecap:round; transition:stroke-dashoffset 0.8s ease; }
+        .gauge-text-wrapper { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+        .gauge-text { font-size:1.2rem; font-weight:bold; color:#00ff8c; }
+        .gauge-label { font-size:0.6rem; color:#aaa; }
+
+        /* Panel phải */
+        .panel-right {
+            background:rgba(0,0,0,0.6); border:1px solid #333; border-radius:8px;
+            padding:8px; width:290px; display:flex; flex-direction:column; overflow:hidden; flex-shrink:0;
+        }
+        .matrix-status-bar {
+            background:#000; padding:6px 10px; font-family:'Orbitron',monospace;
+            border-bottom:1px solid #0f0; margin-bottom:6px;
+            font-size:0.85rem; letter-spacing:1px; display:flex; align-items:center; justify-content:space-between;
+        }
+        .status-label { color:#0f0; font-weight:bold; }
+        .status-ok { color:#0f0; font-weight:bold; letter-spacing:2px; font-size:0.9rem; }
+        .blinking-cursor { color:#0f0; animation:blink 0.8s step-end infinite; }
+        @keyframes blink { 50%{opacity:0} }
+        .matrix-header { color:#0f0; font-size:0.82rem; margin-bottom:5px; font-weight:bold; letter-spacing:1px; }
+        #matrixCode { flex:1; overflow-y:auto; font-size:0.72rem; font-family:monospace; color:#0f0; max-height:300px; }
+
+        /* Desktop footer */
+        .sys-footer {
+            display:grid; grid-template-columns:1fr 1.1fr 1.4fr 0.9fr;
+            gap:10px; background:rgba(0,0,0,0.7); border-radius:8px;
+            padding:8px; flex-shrink:0;
+        }
+        .footer-panel { background:rgba(0,0,0,0.5); border-radius:8px; padding:6px; overflow-x:auto; }
+        .panel-label { color:#ffd700; font-size:0.75rem; border-bottom:1px solid #333; margin-bottom:5px; font-family:'Orbitron'; letter-spacing:1px; }
+        .bead-grid { display:flex; gap:3px; }
+        .bead-col { display:flex; flex-direction:column; gap:3px; }
+        .bead-cell, .road-cell { width:32px; height:32px; background:#1a1a1a; border-radius:4px; display:flex; align-items:center; justify-content:center; }
+        .bead-cell img, .road-cell img { width:28px; height:28px; }
+        .road-container { display:flex; gap:3px; }
+        .road-col { display:flex; flex-direction:column; gap:3px; }
+        .history-table-container { max-height:200px; overflow-y:auto; }
+        .history-table { width:100%; font-size:0.65rem; border-collapse:collapse; }
+        .history-table th, .history-table td { padding:3px; border-bottom:1px solid #333; text-align:center; }
+        .pill { padding:1px 6px; border-radius:12px; font-size:0.6rem; }
+        .pill-p { background:#00f3ff20; color:#00f3ff; border:1px solid #00f3ff; }
+        .pill-b { background:#ff003c20; color:#ff003c; border:1px solid #ff003c; }
+        .ratio-panel { display:flex; flex-direction:column; gap:8px; justify-content:center; height:100%; }
+        .ratio-item { display:flex; flex-direction:column; gap:3px; }
+        .ratio-label { font-size:0.68rem; display:flex; justify-content:space-between; }
+        .ratio-bar-bg { height:10px; background:#1a1a1a; border-radius:5px; overflow:hidden; }
+        .ratio-bar-fill { height:100%; border-radius:5px; transition:width 0.8s ease; }
+        .ratio-bar-p { background:linear-gradient(90deg,#00a8cc,#00f3ff); }
+        .ratio-bar-b { background:linear-gradient(90deg,#cc0020,#ff003c); }
+        .ratio-bar-t { background:linear-gradient(90deg,#cc9900,#ffd700); }
+        .ratio-pct { font-size:1rem; font-weight:bold; text-align:center; font-family:'Orbitron'; margin-top:2px; }
+
+        /* Toast */
+        .toast-notify {
+            position:fixed; bottom:20px; right:20px;
+            background:rgba(0,0,0,0.9); border-left:4px solid #ffd700;
+            padding:10px 20px; border-radius:8px; font-size:0.9rem;
+            z-index:3000; animation:fadeInOut 3s forwards; pointer-events:none; font-weight:bold;
+        }
+        .toast-win { border-left-color:#00ff8c; color:#00ff8c; }
+        .toast-loss { border-left-color:#ff6b6b; color:#ff6b6b; }
+        .toast-tie { border-left-color:#ffd700; color:#ffd700; }
+        @keyframes fadeInOut {
+            0%{opacity:0;transform:translateX(50px)} 10%{opacity:1;transform:translateX(0)}
+            90%{opacity:1;transform:translateX(0)} 100%{opacity:0;transform:translateX(50px)}
+        }
+
+        /* ======================================================
+           MOBILE LAYOUT (≤ 768px) — LAYOUT RIÊNG
+        ====================================================== */
+        @media screen and (max-width: 768px) {
+            /* Tắt PC layout */
+            .desktop-middle, .sys-footer { display:none !important; }
+
+            body { overflow-y:auto; overflow-x:hidden; }
+            .hacker-layout {
+                height:auto; overflow:visible;
+                padding:8px; gap:8px; flex-direction:column;
+            }
+
+            /* Header mobile */
+            .sys-header {
+                flex-direction:column; align-items:stretch; gap:6px;
+                padding:8px 12px; text-align:center;
+            }
+            .glitch-text { font-size:1rem; }
+            .sys-status { justify-content:center; gap:8px; flex-wrap:wrap; }
+            .sys-status button, .sys-status span { font-size:0.75rem; }
+
+            /* ★ 2 panel trên cùng: log trái + status phải */
+            .mobile-top-row {
+                display:flex; gap:8px; width:100%;
+            }
+            .mobile-log-panel {
+                flex:1; background:rgba(0,0,0,0.6); border:1px solid #333;
+                border-radius:8px; padding:8px; display:flex; flex-direction:column;
+                max-height:120px; overflow:hidden;
+            }
+            .mobile-status-panel {
+                flex:1; background:rgba(0,0,0,0.6); border:1px solid #222;
+                border-radius:8px; padding:8px; display:flex;
+                flex-direction:column; overflow:hidden; max-height:120px;
+            }
+            .log-header { font-size:0.72rem; margin-bottom:3px; }
+            .log-window { font-size:0.64rem; overflow-y:auto; flex:1; }
+
+            /* ★ Dự đoán giữa màn hình */
+            .mobile-pred-section {
+                width:100%; background:rgba(0,0,0,0.4); border-radius:12px;
+                padding:10px; display:flex; flex-direction:column; gap:10px;
+            }
+
+            /* 2 ô điểm mobile */
+            .mobile-battle {
+                display:flex; justify-content:center; align-items:center; gap:10px;
+            }
+            .side-container-m {
+                flex:1; min-height:155px;
+                background:rgba(0,5,15,0.75); border:1px solid rgba(0,200,255,0.2);
+                border-radius:10px; padding:8px; box-shadow:0 0 8px rgba(0,180,255,0.08);
+            }
+            .side-container-m.b-side-m {
+                border-color:rgba(255,0,60,0.2); box-shadow:0 0 8px rgba(255,0,60,0.08);
+            }
+            .score-analysis-title { font-size:0.6rem; margin-bottom:5px; }
+            .prob-item { font-size:0.58rem; padding:2px 4px; }
+            .vs-m { position:relative; width:44px; height:44px; flex-shrink:0; }
+            .vs-m .vs-ring { width:100%; height:100%; border-radius:50%; border:2px solid #ffd700; box-shadow:0 0 10px #ffd700; animation:pulse 1.5s infinite; }
+            .vs-m .vs-text { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-weight:bold; font-size:0.85rem; color:#ffd700; }
+
+            /* Ô dự đoán mobile */
+            .pred-wrapper-m {
+                background:rgba(0,0,0,0.75); border:1px solid rgba(255,215,0,0.25);
+                border-radius:14px; padding:12px 14px; position:relative;
+                display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+                box-shadow:0 0 15px rgba(255,215,0,0.05);
+            }
+            .pred-wrapper-m::before {
+                content:'DỰ ĐOÁN VÁN TIẾP THEO';
+                position:absolute; top:-9px; left:14px;
+                background:#050505; padding:0 6px;
+                font-size:0.55rem; font-family:'Orbitron'; color:#ffd700; letter-spacing:1px;
+            }
+            .ai-box-m {
+                position:relative; flex-shrink:0;
+                filter:drop-shadow(0 0 10px rgba(0,243,255,0.35));
+                animation:floatRobot 3s infinite ease-in-out;
+            }
+            .ai-box-m img { width:75px; height:75px; object-fit:contain; border-radius:40% 60% 60% 40%/40% 40% 60% 60%; background:#0a0a0a; box-shadow:0 0 20px rgba(0,243,255,0.35); }
+            .robot-speech-m {
+                position:absolute; top:-38px; left:50%; transform:translateX(-50%);
+                background:#0a0a0a; border:1.5px solid #00ff41; border-radius:14px;
+                padding:4px 10px; color:#00ff41; font-family:'Orbitron',monospace;
+                font-size:0.6rem; font-weight:bold; white-space:nowrap;
+                pointer-events:none; z-index:20; box-shadow:0 0 10px rgba(0,255,65,0.4);
+            }
+            .robot-speech-m::after {
+                content:''; position:absolute; bottom:-10px; left:50%; transform:translateX(-50%);
+                border-width:5px; border-style:solid; border-color:#00ff41 transparent transparent transparent;
+            }
+            .pred-info-m { flex:1; text-align:center; min-width:0; }
+            .pred-info-m .pred-label { font-size:0.7rem; color:#ffd700; }
+            .pred-info-m .pred-result img { max-width:65px; height:auto; filter:drop-shadow(0 0 6px gold); animation:glowResult 1.2s infinite alternate; }
+            .stats-wrapper-m { display:flex; justify-content:center; gap:8px; margin:7px 0; }
+            .stat-box-m { text-align:center; background:#111; padding:3px 8px; border-radius:14px; }
+            .stat-box-m .stat-value { font-size:0.95rem; font-weight:bold; }
+            .stat-box-m .stat-label { font-size:0.58rem; color:#888; }
+            .history-icons-m { display:flex; gap:4px; justify-content:center; margin-top:5px; flex-wrap:wrap; }
+            .history-icon-m { width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:bold; font-size:10px; }
+            .gauge-m { width:80px; height:80px; position:relative; flex-shrink:0; }
+            .gauge-m svg { width:100%; height:100%; transform:rotate(-90deg); }
+
+            /* ★ Scroll sections mobile */
+            .mobile-scroll { display:flex; flex-direction:column; gap:10px; width:100%; padding-bottom:20px; }
+            .m-section { background:rgba(0,0,0,0.5); border:1px solid #222; border-radius:10px; padding:10px; }
+            .m-section .panel-label { font-size:0.7rem; margin-bottom:7px; }
+            .bead-grid-m, .road-container-m { display:flex; gap:3px; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+            .bead-col-m, .road-col-m { display:flex; flex-direction:column; gap:3px; }
+            .bead-cell-m, .road-cell-m { width:30px; height:30px; background:#1a1a1a; border-radius:4px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+            .bead-cell-m img, .road-cell-m img { width:26px; height:26px; }
+            .history-table-m { max-height:200px; overflow-y:auto; }
+            .history-table-m table { width:100%; font-size:0.6rem; border-collapse:collapse; }
+            .history-table-m th, .history-table-m td { padding:3px; border-bottom:1px solid #333; text-align:center; }
+            .ratio-panel-m { display:flex; flex-direction:column; gap:10px; }
+            .ratio-item-m { display:flex; flex-direction:column; gap:3px; }
+            .ratio-label-m { font-size:0.66rem; display:flex; justify-content:space-between; }
+            .ratio-bar-bg-m { height:10px; background:#1a1a1a; border-radius:5px; overflow:hidden; }
+            .ratio-pct-m { font-size:0.95rem; font-weight:bold; text-align:center; font-family:'Orbitron'; }
+        }
+
+        /* Ẩn mobile elements trên PC */
+        .mobile-only { display:none; }
+        @media screen and (max-width: 768px) {
+            .mobile-only { display:flex; }
+            .pc-only { display:none !important; }
+        }
+    </style>
+</head>
+<body>
+<div id="bg-grid"></div>
+<div id="bg-radial"></div>
+<canvas id="matrixCanvas"></canvas>
+
+<div class="hacker-layout">
+
+    <!-- ==================== HEADER (CHUNG) ==================== -->
+    <header class="sys-header">
+        <div class="brand-box">
+            <span style="background:#ff003c;color:#fff;padding:3px 6px;">BCR</span>
+            <span style="margin-left:5px;"> IRONXSLOT TOOL</span>
+        </div>
+        <h1 id="tableNameDisplay" class="glitch-text">ĐANG KẾT NỐI...</h1>
+        <div class="sys-status">
+            <span style="border:1px solid #00ff41;padding:4px 10px;color:#00ff41;border-radius:4px;">TOKEN: <span id="headerTokenDisplay">---</span></span>
+            <button id="exitBtn" style="background:#333;border:1px solid #555;padding:6px 12px;cursor:pointer;border-radius:4px;color:#fff;">THOÁT</button>
+        </div>
+    </header>
+
+    <!-- ==================================================
+         MOBILE-ONLY LAYOUT
+    ================================================== -->
+
+    <!-- ★ Mobile: top 2 cột -->
+    <div class="mobile-top-row mobile-only">
+        <div class="mobile-log-panel">
+            <div class="log-header">>> NHẬT KÝ</div>
+            <div class="log-window" id="systemLogMobile"></div>
+        </div>
+        <div class="mobile-status-panel">
+            <div style="background:#000;padding:4px 7px;border-bottom:1px solid #0f0;border-radius:4px;margin-bottom:4px;">
+                <div style="font-family:'Orbitron';font-size:0.6rem;color:#555;letter-spacing:1px;">STATUS:</div>
+                <div class="status-ok" id="statusMobile" style="font-size:0.72rem;">SECURE_LINK</div>
+                <span class="blinking-cursor">_</span>
+            </div>
+            <div style="color:#0f0;font-size:0.6rem;font-weight:bold;margin-bottom:3px;">>> GIẢI MÃ...</div>
+            <div id="matrixCodeMobile" style="overflow-y:auto;font-size:0.58rem;font-family:monospace;color:#0f0;flex:1;max-height:52px;"></div>
+        </div>
+    </div>
+
+    <!-- ★ Mobile: dự đoán giữa -->
+    <div class="mobile-pred-section mobile-only">
+        <!-- 2 ô điểm -->
+        <div class="mobile-battle">
+            <div class="side-container-m p-side" id="pSideMobile"></div>
+            <div class="vs-m"><div class="vs-ring"></div><div class="vs-text">VS</div></div>
+            <div class="side-container-m b-side-m" id="bSideMobile"></div>
+        </div>
+        <!-- Ô dự đoán -->
+        <div class="pred-wrapper-m">
+            <div class="ai-box-m">
+                <img src="/assets/images/robot-bg.png" alt="Robot" onerror="this.style.display='none'">
+                <div id="robotSpeechMobile" class="robot-speech-m" style="display:none;">🤖 Phân tích...</div>
+            </div>
+            <div class="pred-info-m">
+                <div class="pred-label">DỰ ĐOÁN VÁN TIẾP</div>
+                <div class="pred-result" id="aiPredTextMobile">---</div>
+                <div class="stats-wrapper-m">
+                    <div class="stat-box-m player-stat"><div class="stat-value" id="playerWinsMobile">0</div><div class="stat-label">P</div></div>
+                    <div class="stat-box-m tie-stat"><div class="stat-value" id="tieWinsMobile">0</div><div class="stat-label">HÒA</div></div>
+                    <div class="stat-box-m banker-stat"><div class="stat-value" id="bankerWinsMobile">0</div><div class="stat-label">B</div></div>
+                </div>
+                <div id="histIconsMobile" class="history-icons-m"></div>
+                <div id="countdownMobile" style="margin-top:5px;font-size:0.85rem;color:#ffd700;">Đang chờ...</div>
+            </div>
+            <div class="gauge-m">
+                <svg viewBox="0 0 120 120">
+                    <circle stroke="#333" stroke-width="8" fill="none" cx="60" cy="60" r="54"></circle>
+                    <circle stroke="#ffd700" stroke-width="2" fill="none" stroke-dasharray="100" cx="60" cy="60" r="54" style="animation:scan 3s linear infinite"></circle>
+                    <circle class="gauge-fill" id="gaugeFillMobile" cx="60" cy="60" r="54" stroke="#00ff8c" stroke-width="8" fill="none" stroke-linecap="round"></circle>
+                </svg>
+                <div class="gauge-text-wrapper">
+                    <div class="gauge-text" id="gaugeValueMobile">0<span style="font-size:0.7rem;">%</span></div>
+                    <div class="gauge-label">CONF</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ★ Mobile: scroll xuống -->
+    <div class="mobile-scroll mobile-only">
+        <div class="m-section">
+            <div class="panel-label">LỊCH SỬ PHIÊN</div>
+            <div class="history-table-m" id="historyContainerMobile">
+                <div style="text-align:center;color:#666;font-size:0.8rem;">Đang chờ dữ liệu...</div>
+            </div>
+        </div>
+        <div class="m-section">
+            <div class="panel-label">BẢNG CẦU HẠT</div>
+            <div id="beadGridMobile" class="bead-grid-m"></div>
+        </div>
+        <div class="m-section">
+            <div class="panel-label">BẢNG CẦU LỚN</div>
+            <div id="bigRoadMobile" class="road-container-m"></div>
+        </div>
+        <div class="m-section">
+            <div class="panel-label">TỈ LỆ THỐNG KÊ</div>
+            <div class="ratio-panel-m">
+                <div class="ratio-item-m">
+                    <div class="ratio-label-m"><span style="color:#00f3ff;">PLAYER</span><span id="rPpctM" style="color:#00f3ff;">0%</span></div>
+                    <div class="ratio-bar-bg-m"><div class="ratio-bar-fill ratio-bar-p" id="rPbarM" style="width:0%"></div></div>
+                    <div class="ratio-pct-m" id="rPnumM" style="color:#00f3ff;">0</div>
+                </div>
+                <div class="ratio-item-m">
+                    <div class="ratio-label-m"><span style="color:#ff003c;">BANKER</span><span id="rBpctM" style="color:#ff003c;">0%</span></div>
+                    <div class="ratio-bar-bg-m"><div class="ratio-bar-fill ratio-bar-b" id="rBbarM" style="width:0%"></div></div>
+                    <div class="ratio-pct-m" id="rBnumM" style="color:#ff003c;">0</div>
+                </div>
+                <div class="ratio-item-m">
+                    <div class="ratio-label-m"><span style="color:#ffd700;">HÒA</span><span id="rTpctM" style="color:#ffd700;">0%</span></div>
+                    <div class="ratio-bar-bg-m"><div class="ratio-bar-fill ratio-bar-t" id="rTbarM" style="width:0%"></div></div>
+                    <div class="ratio-pct-m" id="rTnumM" style="color:#ffd700;">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================
+         PC-ONLY LAYOUT (GIỮ NGUYÊN BẢN GỐC)
+    ================================================== -->
+    <div class="desktop-middle pc-only">
+        <!-- Panel trái: Log -->
+        <aside class="panel-left">
+            <div class="log-header">>> NHẬT KÝ HỆ THỐNG</div>
+            <div class="log-window" id="systemLog"></div>
+        </aside>
+
+        <!-- Game center -->
+        <main class="game-center">
+            <canvas id="cardRain"></canvas>
+            <div class="battle-wrapper">
+                <div class="side-container p-side" id="pSide"></div>
+                <div class="vs-container"><div class="vs-ring"></div><div class="vs-text">VS</div></div>
+                <div class="side-container b-side" id="bSide"></div>
+            </div>
+            <div class="prediction-wrapper">
+                <div class="ai-box">
+                    <img src="/assets/images/robot-bg.png" alt="Robot" onerror="this.style.display='none'">
+                    <div id="robotSpeech" class="robot-speech" style="display:none;">🤖 Đang phân tích...</div>
+                </div>
+                <div class="pred-info">
+                    <div class="pred-label" id="aiAdvice">DỰ ĐOÁN VÁN TIẾP THEO</div>
+                    <div class="pred-result" id="aiPredText">---</div>
+                    <div class="stats-wrapper">
+                        <div class="stat-box player-stat"><div class="stat-value" id="playerWins">0</div><div class="stat-label">PLAYER</div></div>
+                        <div class="stat-box tie-stat"><div class="stat-value" id="tieWins">0</div><div class="stat-label">HÒA</div></div>
+                        <div class="stat-box banker-stat"><div class="stat-value" id="bankerWins">0</div><div class="stat-label">BANKER</div></div>
+                    </div>
+                    <div id="prediction-history-icons" class="history-icons-wrapper"></div>
+                    <div id="countdownDisplay" style="margin-top:8px;font-size:1rem;color:#ffd700;">Đang chờ...</div>
+                </div>
+                <div class="pred-gauge">
+                    <svg class="gauge-svg" viewBox="0 0 120 120">
+                        <circle class="gauge-bg" cx="60" cy="60" r="54"></circle>
+                        <circle class="gauge-scanner" cx="60" cy="60" r="54"></circle>
+                        <circle class="gauge-fill" id="gaugeFill" cx="60" cy="60" r="54"></circle>
+                    </svg>
+                    <div class="gauge-text-wrapper">
+                        <div class="gauge-text" id="gaugeValue">0<span style="font-size:0.7rem;">%</span></div>
+                        <div class="gauge-label">CONFIDENCE</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Panel phải: Matrix -->
+        <aside class="panel-right">
+            <div class="matrix-status-bar">
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <span class="status-label">STATUS:</span>
+                    <span class="status-ok" id="statusLinkText">SECURE_LINK</span>
+                </div>
+                <span class="blinking-cursor">_</span>
+            </div>
+            <div class="matrix-header">>> ĐANG XÂM NHẬP GIẢI MÃ...</div>
+            <div id="matrixCode"></div>
+        </aside>
+    </div>
+
+    <!-- PC footer -->
+    <footer class="sys-footer pc-only">
+        <div class="footer-panel">
+            <div class="panel-label">LỊCH SỬ PHIÊN</div>
+            <div class="history-table-container" id="historyContainer">
+                <div style="text-align:center;color:#666;">Đang chờ dữ liệu...</div>
+            </div>
+        </div>
+        <div class="footer-panel">
+            <div class="panel-label">BẢNG CẦU HẠT</div>
+            <div id="beadPlateGrid" class="bead-grid"></div>
+        </div>
+        <div class="footer-panel">
+            <div class="panel-label">BẢNG CẦU LỚN</div>
+            <div id="bigRoadGrid" class="road-container"></div>
+        </div>
+        <div class="footer-panel">
+            <div class="panel-label">TỈ LỆ THỐNG KÊ</div>
+            <div class="ratio-panel">
+                <div class="ratio-item">
+                    <div class="ratio-label"><span style="color:#00f3ff;">PLAYER</span><span id="ratioP_pct" style="color:#00f3ff;">0%</span></div>
+                    <div class="ratio-bar-bg"><div class="ratio-bar-fill ratio-bar-p" id="ratioP_bar" style="width:0%"></div></div>
+                    <div class="ratio-pct" id="ratioP_num" style="color:#00f3ff;">0</div>
+                </div>
+                <div class="ratio-item">
+                    <div class="ratio-label"><span style="color:#ff003c;">BANKER</span><span id="ratioB_pct" style="color:#ff003c;">0%</span></div>
+                    <div class="ratio-bar-bg"><div class="ratio-bar-fill ratio-bar-b" id="ratioB_bar" style="width:0%"></div></div>
+                    <div class="ratio-pct" id="ratioB_num" style="color:#ff003c;">0</div>
+                </div>
+                <div class="ratio-item">
+                    <div class="ratio-label"><span style="color:#ffd700;">HÒA</span><span id="ratioT_pct" style="color:#ffd700;">0%</span></div>
+                    <div class="ratio-bar-bg"><div class="ratio-bar-fill ratio-bar-t" id="ratioT_bar" style="width:0%"></div></div>
+                    <div class="ratio-pct" id="ratioT_num" style="color:#ffd700;">0</div>
+                </div>
+            </div>
+        </div>
+    </footer>
+</div>
+
+<!-- MODAL KẾT THÚC BÀN -->
+<div id="resetModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);align-items:center;justify-content:center;z-index:4000;padding:20px;">
+    <div style="background:#0e0000;border:2px solid #d90429;border-radius:16px;padding:24px;text-align:center;max-width:380px;width:100%;">
+        <div style="color:#ff003c;font-size:1.1rem;font-family:'Orbitron';margin-bottom:12px;">⚠️ BÀN ĐÃ KẾT THÚC</div>
+        <p style="margin:15px 0;color:#ccc;font-size:0.88rem;line-height:1.5;">Phiên chơi 5 phút đã kết thúc.<br>Vui lòng quay lại sảnh để chọn bàn khác.</p>
+        <button id="returnToLobbyBtn" style="background:#d90429;padding:10px 24px;border:none;border-radius:30px;color:#fff;cursor:pointer;font-family:'Orbitron';letter-spacing:1px;font-size:0.85rem;">QUAY VỀ SẢNH</button>
+    </div>
+</div>
+
+<script>
+// ==================== MATRIX BG ====================
+const canvas = document.getElementById('matrixCanvas');
+const ctx = canvas.getContext('2d');
+function resizeM(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+window.addEventListener('resize',resizeM); resizeM();
+const chars="01_XY_HACK";
+const drops=Array(Math.floor(canvas.width/20)).fill(1);
+function drawMatrix(){
+    ctx.fillStyle="rgba(0,0,0,0.05)"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle="#0F0"; ctx.font="14px monospace";
+    for(let i=0;i<drops.length;i++){
+        const t=chars[Math.floor(Math.random()*chars.length)];
+        ctx.fillText(t,i*20,drops[i]*20);
+        if(drops[i]*20>canvas.height&&Math.random()>0.975) drops[i]=0;
+        drops[i]++;
+    }
+    requestAnimationFrame(drawMatrix);
+}
+drawMatrix();
+
+// Card rain (PC only)
+const cardCanvas=document.getElementById('cardRain');
+if(cardCanvas){
+    const cardCtx=cardCanvas.getContext('2d');
+    function resizeCard(){ if(cardCanvas.parentElement){ cardCanvas.width=cardCanvas.parentElement.clientWidth; cardCanvas.height=cardCanvas.parentElement.clientHeight; } }
+    window.addEventListener('resize',resizeCard);
+    const cDrops=[];
+    function initCardRain(){
+        resizeCard();
+        for(let i=0;i<30;i++) cDrops.push({x:Math.random()*cardCanvas.width,y:Math.random()*cardCanvas.height,speed:1+Math.random()*3,char:chars[Math.floor(Math.random()*chars.length)]});
+        function drawCard(){
+            cardCtx.fillStyle="rgba(0,0,0,0.1)"; cardCtx.fillRect(0,0,cardCanvas.width,cardCanvas.height);
+            cardCtx.fillStyle="#00ff41"; cardCtx.font="12px monospace";
+            for(let d of cDrops){ cardCtx.fillText(d.char,d.x,d.y); d.y+=d.speed; if(d.y>cardCanvas.height){d.y=0;d.x=Math.random()*cardCanvas.width;} }
+            requestAnimationFrame(drawCard);
+        }
+        drawCard();
+    }
+    setTimeout(()=>{ if(window.innerWidth>768) initCardRain(); },100);
+}
+
+// ==================== STATUS GLITCH ====================
+const FULL_STATUS='SECURE_LINK';
+const CSET='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@!%*';
+function animateStatus(el){
+    if(!el) return;
+    let revealed=0, total=FULL_STATUS.length;
+    function step(){
+        let d='';
+        for(let i=0;i<total;i++) d+=i<revealed?FULL_STATUS[i]:CSET[Math.floor(Math.random()*CSET.length)];
+        el.textContent=d;
+        if(revealed<total){ revealed++; setTimeout(()=>requestAnimationFrame(step),35); }
+        else { el.textContent=FULL_STATUS; setTimeout(()=>animateStatus(el),5000); }
+    }
+    step();
+}
+animateStatus(document.getElementById('statusLinkText'));
+animateStatus(document.getElementById('statusMobile'));
+
+// Matrix code feed
+function setupMatrixFeed(id){
+    const el=document.getElementById(id); if(!el) return;
+    const lines=["GIẢI MÃ GÓI TIN...","VƯỢT TƯỜNG LỬA...","TÍNH TOÁN TỶ LỆ...","inject_sql_v2... OK","QUÉT DỮ LIỆU BÀN...","AI DỰ ĐOÁN: ĐANG TẢI","MÁY CHỦ PHẢN HỒI: 200 OK"];
+    setInterval(()=>{
+        const div=document.createElement('div');
+        div.innerHTML=`> ${lines[Math.floor(Math.random()*lines.length)]} [${Math.random().toString(16).substring(2,6).toUpperCase()}]`;
+        el.appendChild(div);
+        while(el.children.length>30) el.removeChild(el.firstChild);
+        el.scrollTop=el.scrollHeight;
+    },1400);
+}
+setupMatrixFeed('matrixCode');
+setupMatrixFeed('matrixCodeMobile');
+
+// ==================== AUTH ====================
+const token=localStorage.getItem('ironx_token');
+const username=localStorage.getItem('username');
+const selectedBrand=sessionStorage.getItem('selectedBrand')||'baccarat';
+
+async function updateTokenDisplay(){
+    if(!username||!token) return;
+    try{
+        const res=await fetch(`/api/user-info?username=${username}`,{headers:{'Authorization':`Bearer ${token}`}});
+        const data=await res.json();
+        if(data.success&&data.userInfo) document.getElementById('headerTokenDisplay').innerText=data.userInfo.token_balance;
+    }catch(e){}
+}
+updateTokenDisplay();
+
+const urlParams=new URLSearchParams(window.location.search);
+let tableName=decodeURIComponent(urlParams.get('tableName')||'Bàn Baccarat');
+document.getElementById('tableNameDisplay').innerText=tableName.toUpperCase();
+document.getElementById('exitBtn').onclick=()=>window.location.href='dashboard-bcr.html';
+document.getElementById('returnToLobbyBtn').onclick=()=>window.location.href='dashboard-bcr.html';
+
+// ==================== STATE ====================
+let currentHistory=[],stats={P:0,B:0,T:0},sessionHistory=[];
+let nextPrediction='P',confidence=75;
+let updateInterval=null,countdownInterval=null,countdownSec=20;
+let feeInterval=null,tableEndTimeout=null;
+const MAINTENANCE_FEE=5;
+const iconBase='/assets/bcricon/';
+
+const savedData=sessionStorage.getItem('bcr_current_table');
+if(savedData){
+    try{
+        const p=JSON.parse(savedData);
+        if(p.result){
+            currentHistory=p.result.split('');
+            stats.P=p.statsP||0; stats.B=p.statsB||0; stats.T=p.statsT||0;
+            nextPrediction=p.nextPred||'P'; confidence=p.confidence||75;
+            if(p.history&&Array.isArray(p.history)) sessionHistory=p.history;
+            else {
+                for(let i=Math.max(0,currentHistory.length-10);i<currentHistory.length;i++){
+                    if(i>0){
+                        const pp=currentHistory[i-1]==='P'?'B':'P';
+                        const r=currentHistory[i];
+                        sessionHistory.push({session:`#${Math.floor(Date.now()/1000).toString().slice(-6)}-${i}`,prediction:pp,result:r,outcome:pp===r?'win':(r==='T'?'tie':'loss'),time:new Date().toISOString()});
+                    }
+                }
+            }
+        }
+    }catch(e){}
+}
+if(currentHistory.length===0){ currentHistory=['B','B','P','P','B','P','B','T','P','B']; stats={P:4,B:5,T:1}; nextPrediction='P'; confidence=78; }
+
+function randomResult(){ const r=Math.random(); return r<0.45?'P':r<0.90?'B':'T'; }
+function randomConfidence(){ return Math.floor(Math.random()*40)+60; }
+function getNextPrediction(last){ if(!last)return 'P'; const r=Math.random(); if(last==='P')return r>0.6?'B':'P'; if(last==='B')return r>0.6?'P':'B'; return r>0.5?'P':'B'; }
+
+// ==================== HELPERS ====================
+function setEl(id,val){ const e=document.getElementById(id); if(e) e.innerHTML=val; }
+function setTxt(id,val){ const e=document.getElementById(id); if(e) e.textContent=val; }
+function setCss(id,prop,val){ const e=document.getElementById(id); if(e) e.style[prop]=val; }
+
+function addLog(msg,type='info'){
+    ['systemLog','systemLogMobile'].forEach(id=>{
+        const logBox=document.getElementById(id); if(!logBox) return;
+        const time=new Date().toLocaleTimeString('vi-VN');
+        const color=type==='fee'?'#ff9800':type==='error'?'#ff6b6b':'#0f0';
+        const div=document.createElement('div');
+        div.innerHTML=`<span style="color:#888">[${time}]</span> <span style="color:${color}">${msg}</span>`;
+        logBox.appendChild(div); div.scrollIntoView({block:'end'});
+        if(logBox.children.length>50) logBox.removeChild(logBox.firstChild);
+    });
+}
+
+function showRobotMessage(msg,type){
+    ['robotSpeech','robotSpeechMobile'].forEach(id=>{
+        const b=document.getElementById(id); if(!b) return;
+        const c=type==='win'?'#00ff8c':type==='loss'?'#ff6b6b':type==='tie'?'#ffd700':'#00ff41';
+        b.style.borderColor=c; b.style.color=c; b.style.boxShadow=`0 0 12px ${c}`;
+        b.innerHTML=`🤖 ${msg}`; b.style.display='block';
+        setTimeout(()=>{ b.style.display='none'; },3000);
+    });
+}
+
+// ==================== BUILD HTML ====================
+function buildBeadPC(){
+    const hist=currentHistory.slice(-36); let html='';
+    for(let col=0;col<6;col++){
+        html+='<div class="bead-col">';
+        for(let row=0;row<6;row++){
+            const idx=col*6+row;
+            html+=idx<hist.length?`<div class="bead-cell"><img src="${iconBase}${hist[idx]}.png" onerror="this.src='/image/logo.png'"></div>`:`<div class="bead-cell"></div>`;
+        }
+        html+='</div>';
+    }
+    return html;
+}
+function buildBeadMobile(){
+    const hist=currentHistory.slice(-36); let html='';
+    for(let col=0;col<6;col++){
+        html+='<div class="bead-col-m">';
+        for(let row=0;row<6;row++){
+            const idx=col*6+row;
+            html+=idx<hist.length?`<div class="bead-cell-m"><img src="${iconBase}${hist[idx]}.png" onerror="this.src='/image/logo.png'"></div>`:`<div class="bead-cell-m"></div>`;
+        }
+        html+='</div>';
+    }
+    return html;
+}
+function buildBigRoad(cellClass, colClass, containerInner){
+    let processed=[];
+    currentHistory.forEach(c=>{ if(c==='T'){ if(processed.length>0) processed[processed.length-1].hasTie=true; }else processed.push({type:c}); });
+    let columns=[],currentCol=[],lastType=null;
+    processed.forEach(item=>{ if(item.type!==lastType){if(currentCol.length)columns.push(currentCol);currentCol=[item];lastType=item.type;}else currentCol.push(item); });
+    if(currentCol.length) columns.push(currentCol);
+    const MAX_COLS=12,ROWS=6;
+    let grid=Array(ROWS).fill().map(()=>Array(MAX_COLS).fill(null));
+    let gc=0;
+    for(const col of columns.slice(-MAX_COLS)){
+        if(gc>=MAX_COLS) break;
+        for(let i=0;i<col.length;i++){
+            if(i<ROWS) grid[i][gc]=col[i];
+            else{ let tc=gc+(i-(ROWS-1)); if(tc<MAX_COLS) grid[ROWS-1][tc]=col[i]; }
+        }
+        gc++;
+    }
+    let html='';
+    for(let c=0;c<MAX_COLS;c++){
+        html+=`<div class="${colClass}">`;
+        for(let r=0;r<ROWS;r++){
+            const node=grid[r][c];
+            html+=node?`<div class="${cellClass}"><img src="${iconBase}${node.type}.png" onerror="this.src='/image/logo.png'"></div>`:`<div class="${cellClass}"></div>`;
+        }
+        html+='</div>';
+    }
+    return html;
+}
+function buildHistory(){
+    if(!sessionHistory.length) return '<div style="text-align:center;color:#666;font-size:0.8rem;">Chưa có dữ liệu</div>';
+    let html=`<table style="width:100%;font-size:0.62rem;border-collapse:collapse;"><thead><tr><th>Phiên</th><th>Dự đoán</th><th>Kết quả</th><th>Đánh giá</th></tr></thead><tbody>`;
+    sessionHistory.slice(0,30).forEach(h=>{
+        const pc=h.prediction==='P'?'pill-p':'pill-b';
+        let rc='',rt=''; if(h.result==='P'){rc='pill-p';rt='PLAYER';}else if(h.result==='B'){rc='pill-b';rt='BANKER';}else{rt='HÒA';}
+        const ot=h.outcome==='win'?'THẮNG':(h.outcome==='loss'?'THUA':'HÒA');
+        const oc=h.outcome==='win'?'#00ff8c':(h.outcome==='loss'?'#ff6b6b':'#ffd700');
+        html+=`<tr><td style="padding:3px;border-bottom:1px solid #333;font-size:0.6rem;">${h.session}</td>
+               <td style="padding:3px;border-bottom:1px solid #333;"><span class="pill ${pc}">${h.prediction==='P'?'P':'B'}</span></td>
+               <td style="padding:3px;border-bottom:1px solid #333;"><span class="pill ${rc}">${rt}</span></td>
+               <td style="padding:3px;border-bottom:1px solid #333;color:${oc}">${ot}</td></tr>`;
+    });
+    return html+'</tbody></table>';
+}
+function buildIcons(cls){
+    let html='';
+    sessionHistory.slice(0,12).forEach(h=>{
+        let c='',s='';
+        if(h.outcome==='win'){c=cls==='history-icon'?'icon-win':'icon-win';s='✔';}
+        else if(h.outcome==='loss'){c='icon-loss';s='✖';}
+        else{c='icon-tie';s='!';}
+        html+=`<div class="${cls} ${c}">${s}</div>`;
+    });
+    return html;
+}
+function buildScore(probs,highIdx,side){
+    let html=`<div class="score-analysis-title" style="color:${side==='p'?'#00f3ff':'#ff003c'};">ĐIỂM ${side==='p'?'PLAYER':'BANKER'}</div><div class="score-probability-list">`;
+    for(let i=0;i<10;i++) html+=`<div class="prob-item${i===highIdx?' highlight-score':''}"><span>ĐIỂM ${i}</span><span>${probs[i]}%</span></div>`;
+    return html+'</div>';
+}
+function genProbs(){
+    function mk(){ const r=Array.from({length:10},()=>5+Math.random()*15); const s=r.reduce((a,b)=>a+b,0); return r.map(v=>Math.round(v/s*100)); }
+    const pP=mk(), bP=mk();
+    return {pP,bP,pH:pP.indexOf(Math.max(...pP)),bH:bP.indexOf(Math.max(...bP))};
+}
+
+// ==================== RENDER ALL ====================
+function renderAll(){
+    const {pP,bP,pH,bH}=genProbs();
+    const scoreP=buildScore(pP,pH,'p'), scoreB=buildScore(bP,bH,'b');
+    const circ=2*Math.PI*54;
+    const offset=circ-(confidence/100)*circ;
+    const predImg=`<img src="${iconBase}${nextPrediction}.png" alt="${nextPrediction}" style="max-width:110px;height:auto;">`;
+    const predImgM=`<img src="${iconBase}${nextPrediction}.png" alt="${nextPrediction}" style="max-width:65px;height:auto;">`;
+
+    // PC
+    setEl('pSide',scoreP); setEl('bSide',scoreB);
+    setEl('aiPredText',predImg);
+    setTxt('playerWins',''+stats.P); setTxt('bankerWins',''+stats.B); setTxt('tieWins',''+stats.T);
+    setEl('gaugeValue',confidence+'<span style="font-size:0.7rem;">%</span>');
+    setCss('gaugeFill','strokeDashoffset',''+offset);
+    setEl('beadPlateGrid',buildBeadPC());
+    setEl('bigRoadGrid',buildBigRoad('road-cell','road-col',''));
+    setEl('historyContainer',buildHistory());
+    setEl('prediction-history-icons',buildIcons('history-icon'));
+
+    // Mobile
+    setEl('pSideMobile',scoreP); setEl('bSideMobile',scoreB);
+    setEl('aiPredTextMobile',predImgM);
+    setTxt('playerWinsMobile',''+stats.P); setTxt('bankerWinsMobile',''+stats.B); setTxt('tieWinsMobile',''+stats.T);
+    setEl('gaugeValueMobile',confidence+'<span style="font-size:0.7rem;">%</span>');
+    setCss('gaugeFillMobile','strokeDashoffset',''+offset);
+    setEl('beadGridMobile',buildBeadMobile());
+    setEl('bigRoadMobile',buildBigRoad('road-cell-m','road-col-m',''));
+    setEl('historyContainerMobile',buildHistory());
+    setEl('histIconsMobile',buildIcons('history-icon-m'));
+
+    // Ratio (PC)
+    const total=stats.P+stats.B+stats.T;
+    if(total>0){
+        const pP2=Math.round(stats.P/total*100), bP2=Math.round(stats.B/total*100), tP2=100-pP2-bP2;
+        setTxt('ratioP_pct',pP2+'%'); setTxt('ratioB_pct',bP2+'%'); setTxt('ratioT_pct',tP2+'%');
+        setCss('ratioP_bar','width',pP2+'%'); setCss('ratioB_bar','width',bP2+'%'); setCss('ratioT_bar','width',tP2+'%');
+        setTxt('ratioP_num',''+stats.P); setTxt('ratioB_num',''+stats.B); setTxt('ratioT_num',''+stats.T);
+        // Ratio (Mobile)
+        setTxt('rPpctM',pP2+'%'); setTxt('rBpctM',bP2+'%'); setTxt('rTpctM',tP2+'%');
+        setCss('rPbarM','width',pP2+'%'); setCss('rBbarM','width',bP2+'%'); setCss('rTbarM','width',tP2+'%');
+        setTxt('rPnumM',''+stats.P); setTxt('rBnumM',''+stats.B); setTxt('rTnumM',''+stats.T);
+    }
+}
+
+// ==================== COUNTDOWN ====================
+function startCountdown(){
+    if(countdownInterval) clearInterval(countdownInterval);
+    countdownSec=20;
+    const upd=(v)=>{ setTxt('countdownDisplay',`Cập nhật kết quả sau ${v}s`); setTxt('countdownMobile',`Cập nhật kết quả sau ${v}s`); };
+    upd(countdownSec);
+    countdownInterval=setInterval(()=>{
+        countdownSec--;
+        if(countdownSec>=0) upd(countdownSec);
+        if(countdownSec<=0){ clearInterval(countdownInterval); setTxt('countdownDisplay','Đang cập nhật...'); setTxt('countdownMobile','Đang cập nhật...'); }
+    },1000);
+}
+
+// ==================== NEW RESULT ====================
+function addNewResult(){
+    const newRes=randomResult();
+    const outcome=nextPrediction===newRes?'win':(newRes==='T'?'tie':'loss');
+    const sc=`#${Math.floor(Date.now()/1000).toString().slice(-6)}`;
+    sessionHistory.unshift({session:sc,prediction:nextPrediction,result:newRes,outcome,time:new Date().toISOString()});
+    if(sessionHistory.length>50) sessionHistory.pop();
+    currentHistory.push(newRes);
+    if(currentHistory.length>200) currentHistory=currentHistory.slice(-200);
+    stats[newRes]++;
+    nextPrediction=getNextPrediction(currentHistory.slice(-1)[0]);
+    confidence=randomConfidence();
+    renderAll();
+    const rt=newRes==='P'?'PLAYER':(newRes==='B'?'BANKER':'TIE');
+    const msg=outcome==='win'?`CHÍNH XÁC! Kết quả: ${rt}`:outcome==='loss'?`SAI! Kết quả: ${rt}`:`HÒA! Kết quả: TIE`;
+    showRobotMessage(msg,outcome);
+    addLog(`Kết quả: ${rt} → ${outcome==='win'?'THẮNG':(outcome==='loss'?'THUA':'HÒA')}`,outcome==='win'?'info':outcome==='loss'?'error':'fee');
+}
+
+// ==================== MAINTENANCE FEE (5 token mỗi 20s) ====================
+/*async function deductMaintenance() {
+    if(!token) return;
+    try{
+        const res=await fetch('/api/deduct-recurring-token',{
+            method:'POST',
+            headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},
+            body:JSON.stringify({ brandName: selectedBrand, amount: 2 })  // ĐÃ THÊM amount:10
+        });
+        
+        const data=await res.json();
+        if(data.success){ 
+            addLog(`-2 TOKEN (phí duy trì 30s)`,'fee'); 
+            updateTokenDisplay(); 
+        } else addLog(`Cảnh báo: ${data.message||'Hết token'}`,'error');
+    }catch(e){ addLog('Lỗi kết nối khi trừ phí duy trì','error'); }
+}
+*/
+async function deductMaintenance() {
+    if(!token) return;
+    try{
+        const payload = { brandName: selectedBrand, amount: 2 };
+        console.log('Gửi lên backend:', payload); // ← xem gửi gì
+        
+        const res=await fetch('/api/deduct-recurring-token',{
+            method:'POST',
+            headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},
+            body:JSON.stringify(payload)
+        });
+        
+        const data=await res.json();
+        console.log('Backend trả về:', data); // ← xem backend trả gì
+        
+        if(data.success){ 
+            addLog(`-2 TOKEN (phí duy trì 30s)`,'fee'); 
+            updateTokenDisplay(); 
+        } else addLog(`Cảnh báo: ${data.message||'Hết token'}`,'error');
+    }catch(e){ 
+        addLog('Lỗi kết nối khi trừ phí duy trì','error'); 
+    }
+}
+// Khởi tạo interval trừ phí duy trì (20s)
+//feeInterval = setInterval(deductMaintenance, 40000);
+
+
+// ==================== TABLE END (5p) ====================
+function triggerTableEnd(){
+    clearInterval(updateInterval); clearInterval(countdownInterval); clearInterval(feeInterval);
+    setTxt('countdownDisplay','⏱️ Phiên chơi đã kết thúc');
+    setTxt('countdownMobile','⏱️ Phiên chơi đã kết thúc');
+    addLog('Bàn đã kết thúc sau 5 phút. Vui lòng chọn bàn khác.','error');
+    showRobotMessage('⚠️ Phiên 5 phút hết! Chọn bàn mới.','loss');
+    document.getElementById('resetModalOverlay').style.display='flex';
+}
+
+// ==================== INIT ====================
+async function init(){
+    if(!token){ alert('Vui lòng đăng nhập'); window.location.href='login.html'; return; }
+    try{
+        const res=await fetch('/api/deduct-recurring-token',{
+            method:'POST',
+            headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},
+            body:JSON.stringify({brandName:selectedBrand, amount:10}) // phí vào bàn 10 token
+        });
+        const data=await res.json();
+        if(data.success){ 
+            addLog(`Đã trừ 10 TOKEN (phí vào bàn ${tableName})`,'fee'); 
+            updateTokenDisplay(); 
+        }
+        else{ alert('Không đủ token để vào bàn!'); window.location.href='dashboard-bcr.html'; return; }
+    }catch(e){ alert('Lỗi kết nối, vui lòng thử lại'); window.location.href='dashboard-bcr.html'; return; }
+
+    renderAll();
+    startCountdown();
+    updateInterval=setInterval(()=>{ addNewResult(); startCountdown(); },30000);
+    // ★ SỬA: phí duy trì 2 token mỗi 30s (thay vì 40s)
+    feeInterval=setInterval(deductMaintenance,30000);
+    tableEndTimeout=setTimeout(triggerTableEnd,300000);
+    addLog(`Đã vào bàn ${tableName}. Phiên 5 phút bắt đầu. Phí duy trì 2 token / 30s.`,'info');
+}
+
+init();
+window.addEventListener('beforeunload',()=>{
+    if(updateInterval) clearInterval(updateInterval);
+    if(countdownInterval) clearInterval(countdownInterval);
+    if(feeInterval) clearInterval(feeInterval);
+    if(tableEndTimeout) clearTimeout(tableEndTimeout);
+});
+</script>
+</body>
+</html>

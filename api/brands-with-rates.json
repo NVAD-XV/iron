@@ -1,0 +1,86 @@
+{
+    "success": true,
+    "brands": [
+        {
+            "name": "MM88",
+            "logo": "mm88.png",
+            "percentage": 93
+        },
+        {
+            "name": "78WIN",
+            "logo": "78win.png",
+            "percentage": 71
+        },
+        {
+            "name": "AU88",
+            "logo": "au88.png",
+            "percentage": 66
+        },
+        {
+            "name": "OK8386",
+            "logo": "OK8386.png",
+            "percentage": 60
+        },
+        {
+            "name": "RR88",
+            "logo": "rr88.png",
+            "percentage": 60
+        },
+        {
+            "name": "XX88",
+            "logo": "xx88.png",
+            "percentage": 52
+        },
+        {
+            "name": "QH88",
+            "logo": "qh88.png",
+            "percentage": 74
+        },
+        {
+            "name": "F8BET",
+            "logo": "f8bet.png",
+            "percentage": 67
+        },
+        {
+            "name": "SHBET",
+            "logo": "shbet.png",
+            "percentage": 65
+        },
+        {
+            "name": "188BET",
+            "logo": "188bet.png",
+            "percentage": 70
+        },
+        {
+            "name": "FLY88",
+            "logo": "fly88.png",
+            "percentage": 70
+        },
+        {
+            "name": "QQ88",
+            "logo": "qq88.png",
+            "percentage": 53
+        },
+        {
+            "name": "U888",
+            "logo": "u888.png",
+            "percentage": 78
+        },
+        {
+            "name": "BL555",
+            "logo": "bl555.png",
+            "percentage": 64
+        },
+        {
+            "name": "8KBET",
+            "logo": "8kbet.png",
+            "percentage": 76
+        },
+        {
+            "name": "LK68",
+            "logo": "lk68.gif",
+            "percentage": 98
+        }
+    ],
+    "priorityBrand": "LK68"
+}

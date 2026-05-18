@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>404 - Không tìm thấy trang</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, sans-serif;
+    }
+
+    body{
+      height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      background:linear-gradient(135deg,#0f172a,#1e293b,#111827);
+      overflow:hidden;
+      color:white;
+    }
+
+    .container{
+      text-align:center;
+      position:relative;
+      z-index:2;
+      animation:fadeIn 1s ease;
+    }
+
+    h1{
+      font-size:150px;
+      color:#38bdf8;
+      text-shadow:
+        0 0 10px #38bdf8,
+        0 0 20px #38bdf8,
+        0 0 40px #0ea5e9;
+      animation:glow 2s infinite alternate;
+    }
+
+    h2{
+      font-size:35px;
+      margin-top:-20px;
+      margin-bottom:15px;
+    }
+
+    p{
+      color:#cbd5e1;
+      margin-bottom:30px;
+      font-size:18px;
+    }
+
+    .btn{
+      display:inline-block;
+      padding:14px 32px;
+      background:#38bdf8;
+      color:white;
+      text-decoration:none;
+      border-radius:12px;
+      font-weight:bold;
+      transition:0.3s;
+      box-shadow:0 0 15px rgba(56,189,248,0.5);
+    }
+
+    .btn:hover{
+      transform:translateY(-3px) scale(1.05);
+      background:#0ea5e9;
+      box-shadow:0 0 25px rgba(56,189,248,0.9);
+    }
+
+    .circle{
+      position:absolute;
+      border-radius:50%;
+      background:rgba(56,189,248,0.08);
+      animation:float 8s infinite linear;
+    }
+
+    .circle:nth-child(1){
+      width:250px;
+      height:250px;
+      top:10%;
+      left:10%;
+    }
+
+    .circle:nth-child(2){
+      width:180px;
+      height:180px;
+      bottom:10%;
+      right:10%;
+      animation-duration:12s;
+    }
+
+    .circle:nth-child(3){
+      width:120px;
+      height:120px;
+      top:60%;
+      left:25%;
+      animation-duration:10s;
+    }
+
+    @keyframes glow{
+      from{
+        text-shadow:
+          0 0 10px #38bdf8,
+          0 0 20px #38bdf8;
+      }
+      to{
+        text-shadow:
+          0 0 20px #38bdf8,
+          0 0 40px #0ea5e9,
+          0 0 60px #0284c7;
+      }
+    }
+
+    @keyframes fadeIn{
+      from{
+        opacity:0;
+        transform:translateY(20px);
+      }
+      to{
+        opacity:1;
+        transform:translateY(0);
+      }
+    }
+
+    @keyframes float{
+      from{
+        transform:translateY(0) rotate(0deg);
+      }
+      50%{
+        transform:translateY(-30px) rotate(180deg);
+      }
+      to{
+        transform:translateY(0) rotate(360deg);
+      }
+    }
+
+    @media(max-width:768px){
+      h1{
+        font-size:100px;
+      }
+
+      h2{
+        font-size:26px;
+      }
+
+      p{
+        font-size:16px;
+        padding:0 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="circle"></div>
+  <div class="circle"></div>
+  <div class="circle"></div>
+
+  <div class="container">
+    <h1>404</h1>
+    <h2>Trang không tồn tại</h2>
+    <p>Oops! Có vẻ như trang bạn đang tìm kiếm đã biến mất.</p>
+    <p>Đừng cố xem source !!!</p>
+
+    <a href="/" class="btn">Quay về trang chủ</a>
+  </div>
+
+</body>
+</html>

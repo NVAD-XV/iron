@@ -1,0 +1,268 @@
+/* --- START OF FILE public/js/analysis-soccer.js (FIXED - USE TOKEN_BALANCE) --- */
+
+window.onload = async () => {
+    const coinDisplay = document.getElementById('coin-display');
+    const analyzeButton = document.getElementById('analyze-button');
+    const analysisProgressContainer = document.getElementById('analysis-progress-container');
+    const progressBarFill = document.getElementById('progress-bar-fill');
+    const progressBarText = document.getElementById('progress-bar-text');
+    const progressStatusText = document.querySelector('.progress-status-text');
+    const resultsGrid = document.getElementById('analysis-results-grid');
+    const progressValue = document.getElementById('progress-value');
+    const leagueButtons = document.querySelectorAll('.league-buttons-container .led-button');
+
+    const vipModal = document.getElementById('vip-alert-modal');
+    const closeVipModalBtn = document.getElementById('close-vip-modal');
+    const leagueModal = document.getElementById('league-alert-modal');
+    const closeLeagueModalBtn = document.getElementById('close-league-modal');
+    const clubButton = document.querySelector('.league-club');
+    const premierButton = document.querySelector('.league-premier');
+
+    const params = new URLSearchParams(window.location.search);
+    const initialWinRate = params.get('winRate') || (Math.floor(Math.random() * 15) + 70);
+    const username = localStorage.getItem('username');
+    const token = localStorage.getItem('ironx_token');
+    const selectedBrand = sessionStorage.getItem('selectedBrand');
+
+    if (!username || !selectedBrand || !token) {
+        alert("Lỗi: Thiếu thông tin đăng nhập hoặc token.");
+        window.location.href = '/dashboard.html';
+        return;
+    }
+
+    let isAnalyzing = false;
+    const ANALYSIS_COST = 10;
+    let currentSelectedLeague = null;
+    let isUserVip = false;
+
+    // Helper effects
+    const createLightningField = (count = 6) => {
+        const paths = ["M15 0 L10 20 L18 20 L12 45 L22 45 L8 75 L16 75 L11 100","M18 0 L12 25 L20 25 L10 50 L25 50 L5 80 L15 80 L10 100","M12 0 L18 30 L10 30 L16 60 L8 60 L20 90 L14 90 L10 100","M12 0 L18 30 L10 30 L16 60 L8 60 L20 90 L14 90 L10 100"];
+        let html = '';
+        for (let i = 0; i < count; i++) {
+            const p = paths[Math.floor(Math.random() * paths.length)];
+            html += `<div class="lightning-container" style="--delay: -${Math.random()}s; --duration: ${Math.random() * 0.5 + 0.8}s;"><svg class="lightning-svg" viewBox="0 0 30 100"><path d="${p}" stroke="currentColor" stroke-width="2" fill="none"/></svg></div>`;
+        }
+        return html;
+    };
+    const createEnergyRain = (container) => {
+        if (!container) return;
+        container.innerHTML = '';
+        const colors = ['#ffd700', '#00ffff'];
+        for (let i = 0; i < 40; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.cssText = `height:${Math.random() * 30 + 15}px;left:${Math.random() * 100}%;animation-duration:${Math.random() * 1.5 + 1}s;animation-delay:${Math.random() * 3}s;color:${colors[Math.floor(Math.random() * colors.length)]};`;
+            container.appendChild(p);
+        }
+    };
+
+    // Lấy thông tin user (chỉ dùng token_balance, không dùng coins_by_brand)
+    async function fetchUserInfoFromServer() {
+        try {
+            const res = await fetch(`/api/user-info?username=${username}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (data.success) {
+                // Lấy token trực tiếp từ token_balance - không cần brand
+                const currentCoins = data.userInfo.token_balance || 0;
+                coinDisplay.textContent = `Token: ${currentCoins}`;
+                
+                // VIP status
+                if (data.vipData && data.vipData.isVip) {
+                    isUserVip = true;
+                } else {
+                    isUserVip = false;
+                }
+                const vipBadge = document.getElementById('vip-badge-placeholder');
+                if (vipBadge) {
+                    if (isUserVip) vipBadge.innerHTML = '<span class="vip-status-badge badge-vip">VIP</span>';
+                    else vipBadge.innerHTML = '<span class="vip-status-badge badge-normal">MEMBER</span>';
+                }
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    function applyVipLocks() {
+        if (isUserVip) {
+            clubButton?.classList.remove('locked-league');
+            premierButton?.classList.remove('locked-league');
+        } else {
+            clubButton?.classList.add('locked-league');
+            premierButton?.classList.add('locked-league');
+        }
+    }
+
+    leagueButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            if (isAnalyzing) return;
+            if (this.classList.contains('locked-league')) {
+                if (vipModal) vipModal.style.display = 'flex';
+                return;
+            }
+            leagueButtons.forEach(b => b.classList.remove('selected-league'));
+            this.classList.add('selected-league');
+            currentSelectedLeague = this.textContent.trim();
+        });
+    });
+
+    function initializeUI() {
+        progressValue.textContent = `${initialWinRate}%`;
+        progressValue.classList.remove('success');
+        const frameLightning = document.getElementById('frame-wide-lightning');
+        if (frameLightning) {
+            frameLightning.innerHTML = `<div class="lightning-field left">${createLightningField()}</div><div class="lightning-field right">${createLightningField()}</div>`;
+        }
+        createEnergyRain(document.getElementById('particle-field'));
+    }
+
+    function displayResults(resultsArray, newCoinBalance, isResuming = false) {
+        if (newCoinBalance !== null && coinDisplay) {
+            coinDisplay.textContent = `Token: ${newCoinBalance}`;
+        }
+        resultsGrid.innerHTML = '';
+        resultsArray.forEach((direction, index) => {
+            const item = document.createElement('div');
+            const isLocked = (index >= 3) && !isUserVip;
+            if (isLocked) {
+                item.className = 'result-item locked';
+                item.onclick = () => { if (vipModal) vipModal.style.display = 'flex'; };
+            } else {
+                item.className = 'result-item';
+            }
+            if (!isResuming) item.style.animationDelay = `${index * 0.08}s`;
+            item.innerHTML = `<span class="turn">Lượt ${index + 1}</span><span class="direction">${direction}</span>`;
+            resultsGrid.appendChild(item);
+        });
+        const startVal = parseInt(initialWinRate) || 70;
+        const targetVal = Math.min(98, startVal + Math.floor(Math.random() * 10) + 5);
+        if (!isResuming) {
+            const duration = 2000;
+            let startTime = null;
+            function animationStep(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const progress = Math.min((timestamp - startTime) / duration, 1);
+                const currentValue = Math.floor(startVal + progress * (targetVal - startVal));
+                progressValue.textContent = `${currentValue}%`;
+                if (progress >= 0.8) progressValue.classList.add('success');
+                if (progress < 1) requestAnimationFrame(animationStep);
+            }
+            requestAnimationFrame(animationStep);
+        } else {
+            progressValue.textContent = `${targetVal}%`;
+            progressValue.classList.add('success');
+        }
+    }
+
+    analyzeButton.addEventListener('click', async () => {
+        if (isAnalyzing) return;
+        if (!currentSelectedLeague) {
+            leagueButtons.forEach(btn => {
+                if (!btn.classList.contains('locked-league')) {
+                    btn.style.borderColor = '#ff4757';
+                    setTimeout(() => btn.style.borderColor = '', 500);
+                }
+            });
+            if (leagueModal) leagueModal.style.display = 'flex';
+            else alert("⛔ Vui lòng CHỌN GIẢI ĐẤU trước khi Hack!");
+            return;
+        }
+
+        isAnalyzing = true;
+        analyzeButton.disabled = true;
+        analyzeButton.style.display = 'none';
+        analysisProgressContainer.style.display = 'block';
+        progressStatusText.textContent = `Đang kết nối với game...`;
+
+        let progress = 0;
+        const progressInterval = setInterval(() => {
+            progress += 2;
+            progressBarFill.style.width = `${progress}%`;
+            progressBarText.textContent = `${Math.floor(progress)}%`;
+            if (progress >= 100) clearInterval(progressInterval);
+        }, 80);
+
+        setTimeout(async () => {
+            try {
+                const deductRes = await fetch('/api/deduct-recurring-token', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ brandName: selectedBrand })
+                });
+                const deductData = await deductRes.json();
+                if (!deductData.success) {
+                    alert(deductData.message);
+                    clearInterval(progressInterval);
+                    analysisProgressContainer.style.display = 'none';
+                    analyzeButton.style.display = 'block';
+                    analyzeButton.disabled = false;
+                    isAnalyzing = false;
+                    return;
+                }
+                // Cập nhật token hiển thị
+                coinDisplay.textContent = `Token: ${deductData.newCoinBalance}`;
+
+                const analyzeRes = await fetch('/api/analyze-special-game', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ winRate: initialWinRate, brandName: selectedBrand, currentBalance: deductData.newCoinBalance })
+                });
+                const analyzeData = await analyzeRes.json();
+                if (analyzeData.success) {
+                    const directions = ['TRÁI', 'GIỮA', 'PHẢI'];
+                    const analysisResults = [];
+                    for (let i = 0; i < 9; i++) {
+                        analysisResults.push(directions[Math.floor(Math.random() * directions.length)]);
+                    }
+                    sessionStorage.setItem('IronxSlotSoccerState', JSON.stringify({
+                        results: analysisResults,
+                        initialWinRate: initialWinRate,
+                        selectedLeague: currentSelectedLeague
+                    }));
+                    displayResults(analysisResults, deductData.newCoinBalance, false);
+                } else {
+                    alert(analyzeData.message || "Lỗi phân tích.");
+                    resultsGrid.innerHTML = `<p class="placeholder-text">${analyzeData.message}</p>`;
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Lỗi kết nối máy chủ.');
+                resultsGrid.innerHTML = '<p class="placeholder-text">Lỗi kết nối</p>';
+            } finally {
+                clearInterval(progressInterval);
+                analysisProgressContainer.style.display = 'none';
+                analyzeButton.style.display = 'block';
+                analyzeButton.disabled = false;
+                isAnalyzing = false;
+            }
+        }, 4000);
+    });
+
+    if (closeVipModalBtn) closeVipModalBtn.addEventListener('click', () => vipModal.style.display = 'none');
+    if (closeLeagueModalBtn) closeLeagueModalBtn.addEventListener('click', () => leagueModal.style.display = 'none');
+    window.addEventListener('click', (e) => {
+        if (e.target === vipModal) vipModal.style.display = 'none';
+        if (e.target === leagueModal) leagueModal.style.display = 'none';
+    });
+
+    await fetchUserInfoFromServer();
+    applyVipLocks();
+
+    const savedState = sessionStorage.getItem('IronxSlotSoccerState');
+    if (savedState) {
+        const parsedState = JSON.parse(savedState);
+        if (parsedState.initialWinRate) progressValue.textContent = `${parsedState.initialWinRate}%`;
+        if (parsedState.selectedLeague) {
+            currentSelectedLeague = parsedState.selectedLeague;
+            leagueButtons.forEach(btn => {
+                if (btn.textContent.trim() === currentSelectedLeague) btn.classList.add('selected-league');
+            });
+        }
+        if (parsedState.results) displayResults(parsedState.results, null, true);
+    } else {
+        initializeUI();
+    }
+};
+
+/* --- END OF FILE public/js/analysis-soccer.js --- */
